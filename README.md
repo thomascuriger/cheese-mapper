@@ -18,6 +18,12 @@ Issues and possible improvements can be posted to our public [Ticket system](htt
 Please make sure you provide all relevant information about your problem or idea.
 
 
+## Planned Features
+
+See [`TODO.md`](TODO.md) for what is planned, and the [feature inventory](doc/feature-inventory.md) for what exists already.
+The [`CHANGELOG.md`](CHANGELOG.md) lists what was added compared with OpenOrienteering Mapper.
+
+
 ## Contributing
 
 ### Translating

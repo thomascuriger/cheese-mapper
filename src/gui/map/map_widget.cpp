@@ -491,7 +491,10 @@ void MapWidget::moveDirtyRect(QRect& dirty_rect, qreal x, qreal y)
 void MapWidget::markTemplateCacheDirty(const QRectF& view_rect, int pixel_border, bool front_cache)
 {
 	QRect& cache_dirty_rect = front_cache ? above_template_cache_dirty_rect : below_template_cache_dirty_rect;
-	QRectF viewport_rect = viewToViewport(view_rect);
+	// Clip the area because large templates may exceed the integer range at high zoom.
+	QRectF viewport_rect = viewToViewport(view_rect).intersected(QRectF(rect()).adjusted(-100, -100, 100, 100));
+	if (viewport_rect.isEmpty())
+		return;
 	QRect integer_rect = QRect(viewport_rect.left() - (1+pixel_border), viewport_rect.top() - (1+pixel_border),
 							   viewport_rect.width() + 2*(1+pixel_border), viewport_rect.height() + 2*(1+pixel_border));
 	

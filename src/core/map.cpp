@@ -50,6 +50,8 @@
 #include "core/map_part.h"
 #include "core/map_printer.h"
 #include "core/map_view.h"
+#include "core/courses/course_layer.h"
+#include "core/courses/course_setting.h"
 #include "core/objects/object.h"
 #include "core/objects/object_operations.h"
 #include "core/renderables/renderable.h"
@@ -63,6 +65,7 @@
 #include "fileformats/xml_file_format_p.h"
 #include "gui/map/map_widget.h"
 #include "templates/template.h"
+#include "undo/course_undo.h"
 #include "undo/map_part_undo.h"
 #include "undo/object_undo.h"
 #include "undo/undo.h"
@@ -483,6 +486,9 @@ void Map::init()
 	
 	symbol_set_id = QString();
 	map_notes = QString();
+	course_setting.reset(new CourseSetting());
+	course_view.reset(new CourseView());
+	course_layer_scale = 0;
 	
 	printer_config.reset();
 	
@@ -602,6 +608,42 @@ void Map::rotateMap(double rotation, const MapCoord& center, bool adjust_georefe
 	
 	setOtherDirty();
 	updateAllMapWidgets();
+}
+
+void Map::setCourseSetting(const CourseSetting& setting)
+{
+	*course_setting = setting;
+	course_layer_scale = 0;
+	setOtherDirty();
+	updateAllMapWidgets();
+	emit courseSettingChanged();
+}
+
+void Map::changeCourseSetting(const CourseSetting& setting)
+{
+	push(new CourseUndoStep(this));
+	setCourseSetting(setting);
+}
+
+void Map::setCourseView(const CourseView& view)
+{
+	*course_view = view;
+	course_layer_scale = 0;
+	updateAllMapWidgets();
+	emit courseSettingChanged();
+}
+
+CourseLayer& Map::courseLayer() const
+{
+	if (!course_layer)
+		course_layer.reset(new CourseLayer());
+	auto const scale = getScaleDenominator();
+	if (course_layer_scale != scale)
+	{
+		course_layer->update(*course_setting, *course_view, scale);
+		course_layer_scale = scale;
+	}
+	return *course_layer;
 }
 
 void Map::setMapNotes(const QString& text)
@@ -798,6 +840,7 @@ void Map::draw(QPainter* painter, const RenderConfig& config)
 	
 	// The actual drawing
 	renderables->draw(painter, config);
+	drawCourses(painter, config);
 }
 
 void Map::drawOverprintingSimulation(QPainter* painter, const RenderConfig& config)
@@ -807,6 +850,13 @@ void Map::drawOverprintingSimulation(QPainter* painter, const RenderConfig& conf
 	
 	// The actual drawing
 	renderables->drawOverprintingSimulation(painter, config);
+	drawCourses(painter, config);
+}
+
+void Map::drawCourses(QPainter* painter, const RenderConfig& config)
+{
+	if (!course_setting->empty() && course_view->visible)
+		courseLayer().draw(painter, config);
 }
 
 void Map::drawColorSeparation(QPainter* painter, const RenderConfig& config, const MapColor* spot_color, bool use_color)
@@ -2236,6 +2286,14 @@ QRectF Map::calculateExtent(bool include_helper_symbols, bool include_templates,
 		}
 	}
 	
+	// Controls and control descriptions
+	if (!course_setting->empty() && course_view->visible)
+	{
+		auto const course_extent = courseLayer().map().calculateExtent();
+		if (course_extent.isValid())
+			rectIncludeSafe(rect, course_extent);
+	}
+	
 	return rect;
 }
 
@@ -2342,11 +2400,15 @@ void Map::applyOnAllObjects(const std::function<void (Object*, MapPart*, int)>& 
 void Map::scaleAllObjects(double factor, const MapCoord& scaling_center)
 {
 	applyOnAllObjects(ObjectOp::Scale{factor, MapCoordF{scaling_center}});
+	course_setting->scale(factor, MapCoordF{scaling_center});
+	course_layer_scale = 0;
 }
 
 void Map::rotateAllObjects(double rotation, const MapCoord& center)
 {
 	applyOnAllObjects(ObjectOp::Rotate{rotation, MapCoordF{center}});
+	course_setting->rotate(rotation, MapCoordF{center});
+	course_layer_scale = 0;
 }
 
 void Map::updateAllObjects()

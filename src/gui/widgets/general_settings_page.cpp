@@ -133,6 +133,13 @@ GeneralSettingsPage::GeneralSettingsPage(QWidget* parent)
 	undo_check = new QCheckBox(tr("Save undo/redo history"));
 	layout->addRow(undo_check);
 	
+	backup_check = new QCheckBox(tr("Create a backup copy (*.bak) when opening a map"));
+#ifndef Q_OS_ANDROID
+	layout->addRow(backup_check);
+#else
+	connect(this, &QObject::destroyed, backup_check, &QObject::deleteLater);
+#endif
+	
 	autosave_check = new QCheckBox(tr("Save information for automatic recovery"));
 	layout->addRow(autosave_check);
 	
@@ -227,6 +234,7 @@ void GeneralSettingsPage::apply()
 	setSetting(Settings::HomeScreen_TipsVisible, tips_visible_check->isChecked());
 	setSetting(Settings::General_RetainCompatiblity, compatibility_check->isChecked());
 	setSetting(Settings::General_SaveUndoRedo, undo_check->isChecked());
+	setSetting(Settings::General_BackupOnOpen, backup_check->isChecked());
 	setSetting(Settings::General_PixelsPerInch, ppi_edit->value());
 	
 	auto encoding = encoding_box->currentText().toLatin1();
@@ -287,6 +295,7 @@ void GeneralSettingsPage::updateWidgets()
 	tips_visible_check->setChecked(getSetting(Settings::HomeScreen_TipsVisible).toBool());
 	compatibility_check->setChecked(getSetting(Settings::General_RetainCompatiblity).toBool());
 	undo_check->setChecked(getSetting(Settings::General_SaveUndoRedo).toBool());
+	backup_check->setChecked(getSetting(Settings::General_BackupOnOpen).toBool());
 	int autosave_interval = getSetting(Settings::General_AutosaveInterval).toInt();
 	autosave_check->setChecked(autosave_interval > 0);
 	autosave_interval_edit->setEnabled(autosave_interval > 0);

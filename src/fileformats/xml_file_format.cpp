@@ -47,6 +47,7 @@
 #include <QXmlStreamWriter>
 
 #include "settings.h"
+#include "core/courses/course_setting.h"
 #include "core/georeferencing.h"
 #include "core/map.h"
 #include "core/map_color.h"
@@ -280,6 +281,11 @@ bool XMLFileExporter::exportImplementation()
 		writeLineBreak(xml);
 		exportTemplates();
 		writeLineBreak(xml);
+		if (!map->courseSetting().empty())
+		{
+			map->courseSetting().save(xml);
+			writeLineBreak(xml);
+		}
 		exportView();
 		writeLineBreak(xml);
 		exportPrint();
@@ -630,6 +636,8 @@ void XMLFileImporter::importElements()
 			importMapParts();
 		else if (name == literal::templates)
 			importTemplates();
+		else if (name == QLatin1String("courses"))
+			map->setCourseSetting(CourseSetting::load(xml));
 		else if (name == literal::print)
 			importPrint();
 		else if (name == literal::undo)

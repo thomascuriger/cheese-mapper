@@ -20,6 +20,8 @@
 
 #include "object_mover.h"
 
+#include <algorithm>
+#include <iterator>
 #include <QtMath>
 #include <QPointF>
 #include <QTransform>
@@ -90,6 +92,38 @@ void ObjectMover::addLine(PathObject* object, MapCoordVector::size_type start_po
 void ObjectMover::addTextHandle(TextObject* text, MapCoordVector::size_type handle)
 {
 	text_handles.insert({text, handle});
+}
+
+
+int ObjectMover::addCongruentPoints(PathObject* object)
+{
+	if (objects.find(object) != end(objects))
+		return 0;
+	
+	// Collect the matches first, because adding them modifies the set of points.
+	std::vector<MapCoordVector::size_type> matches;
+	for (MapCoordVector::size_type i = 0; i < object->getCoordinateCount(); ++i)
+	{
+		auto const coord = object->getCoordinate(i);
+		auto const is_handle = object->isCurveHandle(i);
+		auto const is_congruent = [&](const PathObject* path, MapCoordVector::size_type index) {
+			auto const other = path->getCoordinate(index);
+			return other.nativeX() == coord.nativeX()
+			       && other.nativeY() == coord.nativeY()
+			       && path->isCurveHandle(index) == is_handle;
+		};
+		if (std::any_of(begin(points), end(points), [&](const auto& item) {
+			return std::any_of(begin(item.second), end(item.second), [&](auto index) {
+				return is_congruent(item.first, index);
+			});
+		}))
+		{
+			matches.push_back(i);
+		}
+	}
+	for (auto index : matches)
+		addPoint(object, index);
+	return int(matches.size());
 }
 
 

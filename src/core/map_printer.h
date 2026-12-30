@@ -306,6 +306,16 @@ public:
 		return h_page_pos;
 	}
 	
+	/** Returns the number of pages. */
+	int numPages() const { return int(h_page_pos.size() * v_page_pos.size()); }
+	
+	/**
+	 * Returns the transformation from the first page to the map.
+	 * 
+	 * The source are millimeters from the top left corner of the paper.
+	 */
+	QTransform paperToMapTransform() const;
+	
 	/** Returns a list of vertical page positions on the map. */
 	const std::vector< qreal >& verticalPagePositions() const
 	{

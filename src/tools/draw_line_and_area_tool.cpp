@@ -27,14 +27,20 @@
 
 #include <QtGlobal>
 #include <QFlags>
+#include <QColor>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPainterPathStroker>
+#include <QPen>
 #include <QPoint>
 
+#include "settings.h"
 #include "core/map.h"
 #include "core/map_coord.h"
 #include "core/map_part.h"
 #include "core/map_view.h"
 #include "core/objects/object.h"
+#include "core/objects/object_checks.h"
 #include "core/renderables/renderable.h"
 #include "core/symbols/combined_symbol.h"
 #include "core/symbols/line_symbol.h"
@@ -189,8 +195,52 @@ void DrawLineAndAreaTool::drawPreviewObjects(QPainter* painter, MapWidget* widge
 		RenderConfig config = { *map(), map_view->calculateViewedRect(widget->viewportToView(widget->rect())), map_view->calculateFinalZoomFactor(), RenderConfig::Tool, 0.5 };
 		renderables->draw(painter, config);
 		
+		if (Settings::getInstance().getSetting(Settings::MapEditor_LegibilityHalo).toBool())
+			drawLegibilityHalo(painter);
+		
 		painter->restore();
 	}
+}
+
+void DrawLineAndAreaTool::drawLegibilityHalo(QPainter* painter) const
+{
+	if (!preview_path || !drawing_symbol)
+		return;
+	
+	auto const outline = legibilityHalo(*preview_path, *drawing_symbol, Settings::getInstance().getSetting(Settings::MapEditor_MinimumGapMM).toReal());
+	auto color = QColor(255, 0, 255);
+	auto pen = QPen(color);
+	pen.setCosmetic(true);
+	color.setAlphaF(0.15);
+	painter->setRenderHint(QPainter::Antialiasing);
+	painter->setPen(pen);
+	painter->setBrush(color);
+	painter->drawPath(outline);
+}
+
+// static
+QPainterPath DrawLineAndAreaTool::legibilityHalo(const PathObject& path, const Symbol& symbol, qreal gap)
+{
+	QPainterPath center_line;
+	for (auto const& part : path.parts())
+	{
+		auto const& path_coords = part.path_coords;
+		if (path_coords.size() < 2)
+			continue;
+		center_line.moveTo(path_coords.front().pos);
+		for (auto const& path_coord : path_coords)
+			center_line.lineTo(path_coord.pos);
+	}
+	
+	auto const width = 2 * (halfLineWidth(symbol) + gap);
+	QPainterPathStroker stroker;
+	stroker.setWidth(width);
+	stroker.setCapStyle(Qt::RoundCap);
+	stroker.setJoinStyle(Qt::RoundJoin);
+	stroker.setCurveThreshold(0.01);
+	auto outline = stroker.createStroke(center_line);
+	outline.setFillRule(Qt::WindingFill);
+	return outline;
 }
 
 void DrawLineAndAreaTool::startDrawing()

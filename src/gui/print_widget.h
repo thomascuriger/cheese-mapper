@@ -303,6 +303,7 @@ private:
 	QCheckBox* show_grid_check;
 	QCheckBox* overprinting_check;
 	QCheckBox* world_file_check;
+	QCheckBox* georeferenced_pdf_check;
 	QCheckBox* transparent_background_check;
 	QCheckBox* different_scale_check;
 	QSpinBox* different_scale_edit;

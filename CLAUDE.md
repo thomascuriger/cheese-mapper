@@ -21,6 +21,7 @@ cmake --build build-debug --target grid_t
 ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 ```
 
+- LAZ point clouds need the optional package `mingw-w64-ucrt-x86_64-laszip`. Reconfigure after installing it.
 - `INSTALL.md` says `mingw64`; that is outdated, MSYS2 no longer ships GDAL, PROJ and Qt5-base there. Use `ucrt64`.
 - Without `GDAL_DATA`, `template_t` and `file_format_t` fail. That is the environment, not a code bug.
 - CI (`.github/workflows/ci.yml`) builds Windows with **MSVC** + vcpkg, plus macOS, Linux and Android. Avoid GCC-only code; a green local build does not prove MSVC compiles.
@@ -39,6 +40,7 @@ ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 ## Layout
 
 - `src/core`: map model, georeferencing, `objects/`, `symbols/`, `renderables/`
+- `src/core/courses`: controls, courses and their display; not part of the map objects
 - `src/fileformats`: native XML (`.omap`/`.xmap`), OCD import/export, course exports
 - `src/gdal`: GDAL/OGR import, export and templates
 - `src/gui`: windows, dialogs, `map/` (map editor), `symbols/`, `widgets/`
@@ -48,6 +50,8 @@ ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 - `3rd-party/`: vendored code, leave alone
 - `doc/feature-inventory.md`: existing features with their code location, and missing features compared with OCAD.
   Read it before planning a feature; update it when a feature is added or removed.
+- `TODO.md`: planned features in suggested order. Tick items there when they are done.
+- `CHANGELOG.md`: changes compared with upstream. Add each finished feature, from the user's point of view.
 
 ## Conventions
 

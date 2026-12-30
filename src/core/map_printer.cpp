@@ -960,6 +960,18 @@ void MapPrinter::takePrinterSettings(const QPrinter* printer)
 }
 
 
+QTransform MapPrinter::paperToMapTransform() const
+{
+	if (h_page_pos.empty() || v_page_pos.empty())
+		return {};
+	// The inverse of the transformation in drawPage()
+	QTransform transform;
+	transform.translate(h_page_pos.front(), v_page_pos.front());
+	transform.scale(1 / scale_adjustment, 1 / scale_adjustment);
+	transform.translate(-page_format.page_rect.left(), -page_format.page_rect.top());
+	return transform;
+}
+
 void MapPrinter::drawPage(
         QPainter* device_painter,
         const QRectF& page_extent,

@@ -34,7 +34,9 @@
 #include <QKeyEvent>
 #include <QRectF>
 
+#include "settings.h"
 #include "core/map.h"
+#include "core/map_part.h"
 #include "core/objects/object.h"
 #include "core/renderables/renderable.h"
 #include "gui/map/map_editor.h"
@@ -541,6 +543,28 @@ void MapEditorToolBase::startEditing(const std::set<Object*>& objects)
 		old_renderables->insertRenderablesOfObject(object);
 		object->takeRenderables();
 	}
+}
+
+std::set<Object*> MapEditorToolBase::withCongruentObjects(std::set<Object*> objects, const std::vector<MapCoord>& positions) const
+{
+	if (!Settings::getInstance().getSetting(Settings::EditTool_MoveCongruentPoints).toBool())
+		return objects;
+	
+	auto const is_shared = [&positions](const MapCoord& coord) {
+		return std::any_of(begin(positions), end(positions), [&coord](const MapCoord& position) {
+			return position.nativeX() == coord.nativeX() && position.nativeY() == coord.nativeY();
+		});
+	};
+	map()->getCurrentPart()->applyOnAllObjects([&](Object* object) {
+		if (object->getType() != Object::Path
+		    || object->getSymbol()->isHidden()
+		    || object->getSymbol()->isProtected())
+			return;
+		auto const& coords = object->getRawCoordinateVector();
+		if (std::any_of(begin(coords), end(coords), is_shared))
+			objects.insert(object);
+	});
+	return objects;
 }
 
 void MapEditorToolBase::abortEditing()

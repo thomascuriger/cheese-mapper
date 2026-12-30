@@ -93,11 +93,16 @@ set(Mapper_Common_SRCS
   core/autosave.cpp
   core/crs_template.cpp
   core/crs_template_implementation.cpp
+  core/file_backup.cpp
+  core/courses/course_layer.cpp
+  core/courses/course_setting.cpp
+  core/courses/route_finder.cpp
   core/georeferencing.cpp
   core/latlon.cpp
   core/map.cpp
   core/map_color.cpp
   core/map_coord.cpp
+  core/map_diff.cpp
   core/map_grid.cpp
   core/map_information.cpp
   core/map_part.cpp
@@ -111,6 +116,9 @@ set(Mapper_Common_SRCS
   
   core/objects/boolean_tool.cpp
   core/objects/object.cpp
+  core/objects/layout_elements.cpp
+  core/objects/object_checks.cpp
+  core/objects/object_geometry.cpp
   core/objects/object_mover.cpp
   core/objects/object_query.cpp
   core/objects/symbol_rule_set.cpp
@@ -132,6 +140,7 @@ set(Mapper_Common_SRCS
   fileformats/file_format.cpp
   fileformats/file_format_registry.cpp
   fileformats/file_import_export.cpp
+  fileformats/course_data_export.cpp
   fileformats/iof_course_export.cpp
   fileformats/kml_course_export.cpp
   fileformats/ocd_file_export.cpp
@@ -167,9 +176,14 @@ set(Mapper_Common_SRCS
   
   gui/map/new_map_dialog.cpp
   gui/map/map_dialog_scale.cpp
+  gui/map/map_check_feature.cpp
+  gui/map/map_compare_feature.cpp
+  gui/map/map_course_feature.cpp
+  gui/map/map_route_feature.cpp
   gui/map/map_editor.cpp
   gui/map/map_editor_activity.cpp
   gui/map/map_find_feature.cpp
+  gui/map/map_layout_feature.cpp
   gui/map/map_information_dialog.cpp
   gui/map/map_notes.cpp
   gui/map/map_widget.cpp
@@ -211,6 +225,7 @@ set(Mapper_Common_SRCS
   gui/widgets/symbol_tooltip.cpp
   gui/widgets/symbol_widget.cpp
   gui/widgets/tag_select_widget.cpp
+  gui/widgets/course_widget.cpp
   gui/widgets/tags_widget.cpp
   gui/widgets/template_list_widget.cpp
   gui/widgets/text_browser.cpp
@@ -251,6 +266,7 @@ set(Mapper_Common_SRCS
   tools/edit_line_tool.cpp
   tools/fill_tool.cpp
   tools/object_selector.cpp
+  tools/course_tool.cpp
   tools/pan_tool.cpp
   tools/point_handles.cpp
   tools/rotate_tool.cpp
@@ -261,6 +277,7 @@ set(Mapper_Common_SRCS
   tools/tool_base.cpp
   tools/tool_helpers.cpp
   
+  undo/course_undo.cpp
   undo/map_part_undo.cpp
   undo/object_undo.cpp
   undo/undo.cpp
@@ -272,6 +289,7 @@ set(Mapper_Common_SRCS
   util/mapper_service_proxy.cpp
   util/matrix.cpp
   util/overriding_shortcut.cpp
+  util/qr_code.cpp
   util/recording_translator.cpp
   util/scoped_signals_blocker.cpp
   util/transformation.cpp
@@ -303,6 +321,15 @@ set(Mapper_Common_HEADERS
   
   util/backports.h
 )
+
+if(NOT ANDROID)
+	list(APPEND Mapper_Common_SRCS
+	  fileformats/livelox_client.cpp
+	  gui/map/map_livelox_feature.cpp
+	  gui/map/map_share_feature.cpp
+	  util/share_server.cpp
+	)
+endif()
 
 add_library(Mapper_Common STATIC
   ${Mapper_Common_SRCS}

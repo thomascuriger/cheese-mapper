@@ -282,6 +282,16 @@ TemplateListWidget::TemplateListWidget(Map& map, MapView& main_view, MapEditorCo
 	georef_action->setCheckable(true);
 	position_action = edit_menu->addAction(tr("Positioning..."));
 	position_action->setCheckable(true);
+	favorite_action = edit_menu->addAction(tr("Favorite"));
+	favorite_action->setCheckable(true);
+	favorite_action->setToolTip(tr("Include this template in \"Show next favorite template\"."));
+	connect(favorite_action, &QAction::triggered, this, [this](bool checked) {
+		if (auto* temp = currentTemplate())
+		{
+			temp->setFavorite(checked);
+			this->map.setTemplatesDirty();
+		}
+	});
 	edit_menu->addSeparator();
 	import_action =  edit_menu->addAction(tr("Import and remove"), this, &TemplateListWidget::importClicked);
 	
@@ -501,6 +511,8 @@ void TemplateListWidget::updateButtons()
 		edit_button->setEnabled(edit_enabled);
 		georef_action->setChecked(is_georeferenced);
 		georef_action->setEnabled(georef_enabled);
+		favorite_action->setChecked(temp && temp->isFavorite());
+		favorite_action->setEnabled(bool(temp));
 		move_by_hand_action->setEnabled(custom_enabled);
 		adjust_button->setEnabled(custom_enabled);
 		position_action->setEnabled(custom_enabled);

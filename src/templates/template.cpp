@@ -57,6 +57,7 @@
 #include "fileformats/file_format.h"
 #include "gdal/gdal_template.h"
 #include "gdal/ogr_template.h"
+#include "gdal/online_template.h"
 #include "gui/file_dialog.h"
 #include "templates/template_image.h"
 #include "templates/template_map.h"
@@ -296,6 +297,11 @@ void Template::saveTemplateConfiguration(QXmlStreamWriter& xml, bool open, const
 		xml.writeAttribute(QString::fromLatin1("group"), QString::number(template_group));
 	}
 	
+	if (is_favorite)
+	{
+		xml.writeAttribute(QString::fromLatin1("favorite"), QString::fromLatin1("true"));
+	}
+	
 	if (is_georeferenced)
 	{
 		xml.writeAttribute(QString::fromLatin1("georef"), QString::fromLatin1("true"));
@@ -350,6 +356,7 @@ std::unique_ptr<Template> Template::loadTemplateConfiguration(QXmlStreamReader& 
 	if (attributes.hasAttribute(QLatin1String("name")))
 		temp->template_file = attributes.value(QLatin1String("name")).toString();
 	temp->is_georeferenced = (attributes.value(QLatin1String("georef")) == QLatin1String("true"));
+	temp->is_favorite = (attributes.value(QLatin1String("favorite")) == QLatin1String("true"));
 	if (attributes.hasAttribute(QLatin1String("group")))
 		temp->template_group = attributes.value(QLatin1String("group")).toInt();
 		
@@ -975,6 +982,9 @@ const std::vector<QByteArray>& Template::supportedExtensions()
 		extensions.insert(end(extensions), begin(gdal_extensions), end(gdal_extensions));
 		extensions.insert(end(extensions), begin(ogr_extensions), end(ogr_extensions));
 		extensions.insert(end(extensions), begin(track_extensions), end(track_extensions));
+#ifdef MAPPER_USE_GDAL
+		extensions.push_back(OnlineTemplate::fileExtension());
+#endif
 	}
 	return extensions;
 }
@@ -1011,6 +1021,8 @@ std::unique_ptr<Template> Template::templateForPath(const QString& path, Map* ma
 	         && !HANDLED_BY_GDAL(endsWithAnyOf(path, OgrTemplate::supportedExtensions())))
 		t = std::make_unique<TemplateTrack>(path, map);
 #ifdef MAPPER_USE_GDAL
+	else if (path.endsWith(QLatin1Char('.') + QLatin1String(OnlineTemplate::fileExtension()), Qt::CaseInsensitive))
+		t = std::make_unique<OnlineTemplate>(path, map);
 	else if (GdalTemplate::canRead(path))
 		t = std::make_unique<GdalTemplate>(path, map);
 	else if (OgrTemplate::canRead(path))
@@ -1049,6 +1061,8 @@ std::unique_ptr<Template> Template::templateForType(const QStringRef& type, cons
 	else if (type_cstring == "TemplateTrack" && !track_with_gdal)
 		t = std::make_unique<TemplateTrack>(path, map);
 #ifdef MAPPER_USE_GDAL
+	else if (type_cstring == "OnlineTemplate")
+		t = std::make_unique<OnlineTemplate>(path, map);
 	else if (type_cstring == "GdalTemplate")
 		t = std::make_unique<GdalTemplate>(path, map);
 	else if (type_cstring == "OgrTemplate" || type_cstring == "TemplateTrack")

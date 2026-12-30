@@ -64,7 +64,15 @@ class MainWindow;
 class MapCoordF;
 class MapEditorActivity;
 class MapEditorTool;
+class MapCheckFeature;
+class MapCompareFeature;
+class MapCourseFeature;
+class MapRouteFeature;
+class MapLiveloxFeature;
+class MapShareFeature;
 class MapFindFeature;
+class MapLayoutFeature;
+class RasterFeature;
 class MapView;
 class MapWidget;
 class PaintOnTemplateFeature;
@@ -321,6 +329,8 @@ public slots:
 	void baselineView(bool checked);
 	/** Sets the "hide all templates" view option. */
 	void hideAllTemplates(bool checked);
+	/** Shows the next one of the favorite templates, and hides the other ones. */
+	void showNextFavoriteTemplate();
 	/** Sets the overprinting simulation view option. */
 	void overprintingSimulation(bool checked);
 	
@@ -442,6 +452,16 @@ public slots:
 	 * thus switching dash directions for lines.
 	 */
 	void switchDashesClicked();
+	/** Mirrors the selected objects at the center of the selection. */
+	void mirrorObjects(Qt::Orientation orientation);
+	/** Shows a dialog for moving or duplicating the selected paths in parallel. */
+	void moveParallelClicked();
+	/**
+	 * Replaces the selected paths by parallel ones, or adds the parallel ones.
+	 * 
+	 * Returns the number of new paths. \see makeParallelPath()
+	 */
+	int moveParallel(double distance, bool duplicate);
 	/** Connects close endpoints of selected lines */
 	void connectPathsClicked();
 	/** Activates the cut tool */
@@ -722,6 +742,16 @@ private:
 	QAction* invert_selection_act = {};
 	QAction* select_by_current_symbol_act = {};
 	std::unique_ptr<MapFindFeature> find_feature;
+	std::unique_ptr<MapCheckFeature> check_feature;
+	std::unique_ptr<MapCompareFeature> compare_feature;
+	std::unique_ptr<MapCourseFeature> course_feature;
+	std::unique_ptr<MapRouteFeature> route_feature;
+#ifdef QT_NETWORK_LIB
+	std::unique_ptr<MapLiveloxFeature> livelox_feature;
+	std::unique_ptr<MapShareFeature> share_feature;
+#endif
+	std::unique_ptr<MapLayoutFeature> layout_feature;
+	std::shared_ptr<RasterFeature> raster_feature;  // shared_ptr because the type is incomplete in builds without GDAL
 	QAction* clear_undo_redo_history_act = {};
 	
 	QAction* pan_act = {};
@@ -737,7 +767,9 @@ private:
 	QAction* configure_grid_act = {};
 	QAction* hatch_areas_view_act = {};
 	QAction* baseline_view_act = {};
+	QAction* legibility_halo_act = {};
 	QAction* hide_all_templates_act = {};
+	QAction* next_favorite_template_act = {};
 	QAction* overprinting_simulation_act = {};
 	
 	QAction* map_coordinates_act = {};
@@ -789,6 +821,10 @@ private:
 	QAction* switch_symbol_act = {};
 	QAction* fill_border_act = {};
 	QAction* switch_dashes_act = {};
+	QAction* mirror_horizontal_act = {};
+	QAction* mirror_vertical_act = {};
+	QAction* move_parallel_act = {};
+	QAction* move_congruent_act = {};
 	QAction* connect_paths_act = {};
 	QAction* cut_tool_act = {};
 	QMenu* cut_hole_menu = {};

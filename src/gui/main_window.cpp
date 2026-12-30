@@ -48,6 +48,7 @@
 
 #include "mapper_config.h"
 #include "settings.h"
+#include "core/file_backup.h"
 #include "core/map.h"
 #include "core/map_view.h"
 #include "core/symbols/symbol.h"
@@ -992,6 +993,13 @@ bool MainWindow::openPath(const QString& path, const FileFormat* format)
 	setMostRecentlyUsedFile(path);
 	
 #if !defined(Q_OS_ANDROID)
+	// The file was loaded successfully, so it is worth being kept.
+	if (Settings::getInstance().getSetting(Settings::General_BackupOnOpen).toBool()
+	    && !createBackup(path))
+	{
+		open_window->showStatusBarMessage(tr("Failed to create the backup copy %1").arg(backupPath(path)), 10000);
+	}
+	
 	// Assuming large screen. Android handled above.
 	if (new_autosave_conflict)
 	{

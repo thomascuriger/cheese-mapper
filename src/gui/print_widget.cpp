@@ -96,6 +96,9 @@
 #include "gui/map/map_widget.h"
 #include "templates/template.h" // IWYU pragma: keep
 #include "templates/world_file.h"
+#ifdef MAPPER_USE_GDAL
+#include "gdal/raster_tools.h"
+#endif
 #include "util/backports.h"  // IWYU pragma: keep
 #include "util/scoped_signals_blocker.h"
 
@@ -300,6 +303,11 @@ PrintWidget::PrintWidget(Map* map, MainWindow* main_window, MapView* main_view, 
 	world_file_check = new QCheckBox(tr("Save world file"));
 	layout->addRow(world_file_check);
 	world_file_check->hide();
+	
+	georeferenced_pdf_check = new QCheckBox(tr("Add georeferencing"));
+	georeferenced_pdf_check->setToolTip(tr("Apps on mobile devices can show the current position on such a PDF map."));
+	layout->addRow(georeferenced_pdf_check);
+	georeferenced_pdf_check->hide();
 	
 	transparent_background_check = new QCheckBox(tr("Transparent background"));
 	layout->addRow(transparent_background_check);
@@ -675,6 +683,11 @@ void PrintWidget::setTarget(const QPrinterInfo* target)
 	world_file_check->setChecked(!map->getGeoreferencing().toProjectedCoords(MapCoordF{}).isNull());
 	
 	transparent_background_check->setVisible(is_image_target);
+	
+#ifdef MAPPER_USE_GDAL
+	georeferenced_pdf_check->setVisible(target == MapPrinter::pdfTarget());
+	georeferenced_pdf_check->setEnabled(map->getGeoreferencing().getState() == Georeferencing::Geospatial);
+#endif
 	
 	updateColorMode();
 }
@@ -1400,6 +1413,20 @@ void PrintWidget::exportToPdf()
 	}
 	else if (!progress.wasCanceled())
 	{
+#ifdef MAPPER_USE_GDAL
+		if (georeferenced_pdf_check->isChecked() && georeferenced_pdf_check->isEnabled())
+		{
+			// The file must be complete now.
+			printer.reset();
+			QString error;
+			if (map_printer->numPages() != 1)
+				error = tr("The map must fit on a single page.");
+			else
+				RasterTools::georeferencePdf(path, map_printer->getPageFormat().paper_dimensions, map_printer->paperToMapTransform(), map->getGeoreferencing(), &error);
+			if (!error.isEmpty())
+				QMessageBox::warning(this, tr("Warning"), tr("The PDF file was saved without georeferencing.") + QLatin1Char('\n') + error);
+		}
+#endif
 		main_window->showStatusBarMessage(tr("Exported successfully to %1").arg(path), 4000);
 		emit finished(0);
 	}

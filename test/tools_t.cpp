@@ -29,24 +29,36 @@
 #include <QEvent>
 #include <QMouseEvent>
 #include <QPoint>
+#include <QBuffer>
+#include <QFile>
 #include <QPointF>
+#include <QSettings>
 #include <QString>
 
 #include "core/map.h"
 #include "core/map_color.h"
+#include "core/file_backup.h"
 #include "core/map_coord.h"
+#include "core/map_part.h"
 #include "core/objects/object.h"
+#include "core/objects/object_checks.h"
 #include "core/objects/object_query.h"
 #include "core/symbols/line_symbol.h"
 #include "core/symbols/point_symbol.h"
 #include "global.h"
+#include "settings.h"
 #include "gui/main_window.h"
 #include "gui/map/map_editor.h"
+#include "gui/map/map_check_feature.h"
 #include "gui/map/map_find_feature.h"
 #include "gui/map/map_widget.h"
 #include "templates/paint_on_template_feature.h"
+#include "templates/template.h"
+#include "tools/draw_line_and_area_tool.h"
+#include "tools/edit_line_tool.h"
 #include "tools/edit_point_tool.h"
 #include "tools/edit_tool.h"
+#include "undo/undo_manager.h"
 
 using namespace OpenOrienteering;
 
@@ -169,6 +181,13 @@ void TestMapEditor::simulateDrag(const QPointF& start_pos, const QPointF& end_po
 
 void ToolsTest::initTestCase()
 {
+	// Don't touch the user's settings.
+	QVERIFY(settings_dir.isValid());
+	QCoreApplication::setOrganizationName(QStringLiteral("OpenOrienteering.org"));
+	QCoreApplication::setApplicationName(QStringLiteral("ToolsTest"));
+	QSettings::setDefaultFormat(QSettings::IniFormat);
+	QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings_dir.path());
+	
 	Q_INIT_RESOURCE(resources);
 	doStaticInitializations();
 }
@@ -284,6 +303,184 @@ void ToolsTest::testFindObjects()
 	MapFindFeature::findNextMatchingObject(*editor.editor, query);
 	QCOMPARE(map->getNumSelectedObjects(), 1);
 	QVERIFY(map->getFirstSelectedObject() == first_match);
+}
+
+
+void ToolsTest::sharedBorders_data()
+{
+	QTest::addColumn<bool>("enabled");
+	QTest::addColumn<bool>("line_tool");
+	
+	QTest::newRow("points, enabled")  << true  << false;
+	QTest::newRow("points, disabled") << false << false;
+	QTest::newRow("lines, enabled")   << true  << true;
+	QTest::newRow("lines, disabled")  << false << true;
+}
+
+void ToolsTest::sharedBorders()
+{
+	QFETCH(bool, enabled);
+	QFETCH(bool, line_tool);
+	
+	auto& settings = Settings::getInstance();
+	settings.setSetting(Settings::EditTool_MoveCongruentPoints, enabled);
+	
+	TestMap map;
+	map.map->deleteObject(map.line_object);
+	auto* first = new PathObject(map.line_symbol, { {0.0, 0.0}, {10.0, 0.0}, {10.0, 10.0} });
+	auto* second = new PathObject(map.line_symbol, { {20.0, 10.0}, {10.0, 10.0}, {10.0, 0.0} });
+	map.map->addObject(first);
+	map.map->addObject(second);
+	TestMapEditor editor(map.map);
+	EditTool* tool = nullptr;
+	if (line_tool)
+		tool = new EditLineTool(editor.editor, nullptr);
+	else
+		tool = new EditPointTool(editor.editor, nullptr);
+	editor.editor->setTool(tool);
+	
+	// Only one object is selected.
+	map.map->clearObjectSelection(false);
+	map.map->addObjectToSelection(first, true);
+	
+	auto const start = editor.map_widget->mapToViewport(line_tool ? MapCoordF(10.0, 5.0) : MapCoordF(10.0, 0.0));
+	editor.simulateDrag(start, start + QPointF(50, 0));
+	
+	QVERIFY(first->getCoordinate(1).x() > 10.5);
+	QCOMPARE(first->getCoordinate(0), MapCoord(0.0, 0.0));
+	if (enabled)
+	{
+		QCOMPARE(MapCoordF(second->getCoordinate(2)), MapCoordF(first->getCoordinate(1)));
+		QCOMPARE(MapCoordF(second->getCoordinate(1)), MapCoordF(first->getCoordinate(2)));
+	}
+	else
+	{
+		QCOMPARE(second->getCoordinate(2).x(), 10.0);
+	}
+	QCOMPARE(second->getCoordinate(0), MapCoord(20.0, 10.0));
+	QCOMPARE(map.map->getNumSelectedObjects(), 1);
+	
+	// A single undo step resets both objects.
+	map.map->undoManager().undo();
+	map.map->applyOnAllObjects([](const Object* object) {
+		QCOMPARE(object->asPath()->getCoordinate(object->asPath()->getCoordinate(0).x() > 0 ? 2 : 1).x(), 10.0);
+	});
+	
+	editor.editor->setTool(nullptr);
+	settings.remove(Settings::EditTool_MoveCongruentPoints);
+}
+
+
+void ToolsTest::mirrorAndMoveParallel()
+{
+	TestMap map;
+	map.map->deleteObject(map.line_object);
+	auto* line = new PathObject(map.line_symbol, { {0.0, 0.0}, {10.0, 0.0}, {10.0, 4.0} });
+	map.map->addObject(line);
+	TestMapEditor editor(map.map);
+	map.map->clearObjectSelection(false);
+	map.map->addObjectToSelection(line, true);
+	
+	editor.editor->mirrorObjects(Qt::Vertical);
+	QCOMPARE(MapCoordF(line->getCoordinate(0)), MapCoordF(10.0, 0.0));
+	QCOMPARE(MapCoordF(line->getCoordinate(2)), MapCoordF(0.0, 4.0));
+	map.map->undoManager().undo();
+	QCOMPARE(map.map->getNumObjects(), 1);
+	auto* restored = map.map->getCurrentPart()->getObject(0)->asPath();
+	QCOMPARE(MapCoordF(restored->getCoordinate(2)), MapCoordF(10.0, 4.0));
+	
+	map.map->clearObjectSelection(false);
+	map.map->addObjectToSelection(restored, true);
+	QCOMPARE(editor.editor->moveParallel(1.0, true), 1);
+	QCOMPARE(map.map->getNumObjects(), 2);
+	QCOMPARE(map.map->getNumSelectedObjects(), 1);
+	QCOMPARE(map.map->getFirstSelectedObject()->asPath()->getCoordinate(0).y(), 1.0);
+	QCOMPARE(restored->getCoordinate(0).y(), 0.0);
+	map.map->undoManager().undo();
+	QCOMPARE(map.map->getNumObjects(), 1);
+	
+	map.map->clearObjectSelection(false);
+	map.map->addObjectToSelection(restored, true);
+	QCOMPARE(editor.editor->moveParallel(1.0, false), 1);
+	QCOMPARE(map.map->getNumObjects(), 1);
+	QCOMPARE(restored->getCoordinate(0).y(), 1.0);
+}
+
+
+void ToolsTest::checkMap()
+{
+	TestMap map;
+	map.map->addObject(map.line_object->duplicate());
+	TestMapEditor editor(map.map);
+	
+	ObjectCheckOptions options;
+	QCOMPARE(MapCheckFeature::fixProblems(*editor.editor, options), 1);
+	QCOMPARE(map.map->getNumObjects(), 1);
+	QCOMPARE(MapCheckFeature::fixProblems(*editor.editor, options), 0);
+	map.map->undoManager().undo();
+	QCOMPARE(map.map->getNumObjects(), 2);
+}
+
+
+void ToolsTest::legibilityHalo()
+{
+	LineSymbol symbol;
+	symbol.setLineWidth(1.0);
+	PathObject path(&symbol, { {0.0, 0.0}, {10.0, 0.0} });
+	path.update();
+	
+	// Half of the line width, and the gap
+	auto const bounds = DrawLineAndAreaTool::legibilityHalo(path, symbol, 0.5).boundingRect();
+	QVERIFY(qAbs(bounds.top() + 1.0) < 0.05);
+	QVERIFY(qAbs(bounds.bottom() - 1.0) < 0.05);
+	QVERIFY(qAbs(bounds.left() + 1.0) < 0.05);
+	QVERIFY(qAbs(bounds.right() - 11.0) < 0.05);
+}
+
+
+void ToolsTest::favoriteTemplates()
+{
+	Map map;
+	for (auto const favorite : { true, false })
+	{
+		auto temp = Template::templateForPath(QStringLiteral("missing.png"), &map);
+		QVERIFY(bool(temp));
+		QVERIFY(!temp->isFavorite());
+		temp->setFavorite(favorite);
+		map.addTemplate(-1, std::move(temp));
+	}
+	
+	QBuffer buffer;
+	buffer.open(QIODevice::WriteOnly);
+	QVERIFY(map.exportToIODevice(buffer));
+	QBuffer input;
+	input.setData(buffer.data());
+	input.open(QIODevice::ReadOnly);
+	Map loaded;
+	QVERIFY(loaded.importFromIODevice(input));
+	QCOMPARE(loaded.getNumTemplates(), 2);
+	QCOMPARE(loaded.getTemplate(0)->isFavorite(), map.getTemplate(0)->isFavorite());
+	QCOMPARE(loaded.getTemplate(1)->isFavorite(), map.getTemplate(1)->isFavorite());
+	QVERIFY(loaded.getTemplate(0)->isFavorite() != loaded.getTemplate(1)->isFavorite());
+}
+
+
+void ToolsTest::fileBackup()
+{
+	QTemporaryDir dir;
+	auto const path = dir.filePath(QStringLiteral("map.omap"));
+	for (auto const* content : { "first", "second" })
+	{
+		QFile file(path);
+		QVERIFY(file.open(QIODevice::WriteOnly));
+		file.write(content);
+		file.close();
+		QVERIFY(createBackup(path));
+		QFile backup(backupPath(path));
+		QVERIFY(backup.open(QIODevice::ReadOnly));
+		QCOMPARE(backup.readAll(), QByteArray(content));
+	}
+	QVERIFY(!createBackup(dir.filePath(QStringLiteral("missing.omap"))));
 }
 
 

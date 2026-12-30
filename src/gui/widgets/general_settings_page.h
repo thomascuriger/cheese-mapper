@@ -85,6 +85,7 @@ private:
 	
 	QCheckBox* compatibility_check;
 	QCheckBox* undo_check;
+	QCheckBox* backup_check;
 	QCheckBox* autosave_check;
 	QSpinBox*  autosave_interval_edit;
 	

@@ -136,10 +136,13 @@ Settings::Settings()
 	registerSetting(MapEditor_ZoomOutAwayFromCursor, "MapEditor/zoom_out_away_from_cursor", true);
 	registerSetting(MapEditor_DrawLastPointOnRightClick, "MapEditor/draw_last_point_on_right_click", true);
 	registerSetting(MapEditor_IgnoreTouchInput, "MapEditor/ignore_touch_input", false);
+	registerSetting(MapEditor_LegibilityHalo, "MapEditor/legibility_halo", false);
+	registerSetting(MapEditor_MinimumGapMM, "MapEditor/minimum_gap_mm", 0.15);
 	registerSetting(MapGeoreferencing_ControlScaleFactor, "MapGeoreferencing/control_scale_factor", false);
 	
 	registerSetting(EditTool_DeleteBezierPointAction, "EditTool/delete_bezier_point_action", int(DeleteBezierPoint_RetainExistingShape));
 	registerSetting(EditTool_DeleteBezierPointActionAlternative, "EditTool/delete_bezier_point_action_alternative", int(DeleteBezierPoint_ResetHandles));
+	registerSetting(EditTool_MoveCongruentPoints, "EditTool/move_congruent_points", false);
 	
 	registerSetting(RectangleTool_HelperCrossRadiusMM, "RectangleTool/helper_cross_radius_mm", 100.0f);
 	registerSetting(RectangleTool_PreviewLineWidth, "RectangleTool/preview_line_with", true);
@@ -153,6 +156,7 @@ Settings::Settings()
 	registerSetting(General_RetainCompatiblity, "retainCompatiblity", false);
 	registerSetting(General_SaveUndoRedo, "saveUndoRedo", true);
 	registerSetting(General_AutosaveInterval, "autosave", 15); // unit: minutes
+	registerSetting(General_BackupOnOpen, "backupOnOpen", false);
 	registerSetting(General_Language, "language", QLocale::system().name().left(2));
 	registerSetting(General_PixelsPerInch, "pixelsPerInch", ppi);
 	registerSetting(General_TranslationFile, "translationFile", QVariant(QString{}));

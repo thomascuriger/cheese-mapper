@@ -461,6 +461,41 @@ void MapView::setAllTemplatesHidden(bool value)
 	}
 }
 
+const Template* MapView::showNextFavoriteTemplate()
+{
+	std::vector<Template*> favorites;
+	for (int i = 0; i < map->getNumTemplates(); ++i)
+	{
+		if (map->getTemplate(i)->isFavorite())
+			favorites.push_back(map->getTemplate(i));
+	}
+	if (favorites.empty())
+		return nullptr;
+	
+	auto const current = std::find_if(begin(favorites), end(favorites), [this](const Template* temp) {
+		return getTemplateVisibility(temp).visible;
+	});
+	// When all templates are hidden, continue with the favorite which was visible before.
+	auto next = current;
+	if (current == end(favorites))
+		next = begin(favorites);
+	else if (!all_templates_hidden && ++next == end(favorites))
+		next = begin(favorites);
+	
+	if ((*next)->getTemplateState() == Template::Unloaded)
+		(*next)->loadTemplateFile();
+	for (auto* temp : favorites)
+	{
+		auto visibility = getTemplateVisibility(temp);
+		visibility.visible = (temp == *next);
+		if (visibility.visible && visibility.opacity <= 0)
+			visibility.opacity = 1;
+		setTemplateVisibility(temp, visibility);
+	}
+	setAllTemplatesHidden(false);
+	return *next;
+}
+
 void MapView::setGridVisible(bool visible)
 {
 	if (grid_visible != visible)

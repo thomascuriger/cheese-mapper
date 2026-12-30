@@ -58,6 +58,9 @@ namespace OpenOrienteering {
 class CombinedSymbol;
 class Georeferencing;
 class LineSymbol;
+class CourseLayer;
+class CourseSetting;
+struct CourseView;
 class MapColor;
 class MapColorMap;
 class MapPrinterConfig;
@@ -1256,6 +1259,25 @@ public:
 	void setMapNotes(const QString& text);
 	
 	
+	/** Returns the controls and courses. */
+	const CourseSetting& courseSetting() const { return *course_setting; }
+	
+	/** Sets the controls and courses, without undo step. */
+	void setCourseSetting(const CourseSetting& setting);
+	
+	/** Changes the controls and courses, and adds an undo step. */
+	void changeCourseSetting(const CourseSetting& setting);
+	
+	/** Returns which course is displayed. */
+	const CourseView& courseView() const { return *course_view; }
+	
+	/** Selects which course is displayed. */
+	void setCourseView(const CourseView& view);
+	
+	/** Returns the up-to-date layer which displays the controls and courses. */
+	CourseLayer& courseLayer() const;
+	
+	
 	/** Returns the map's georeferencing object. */
 	const Georeferencing& getGeoreferencing() const;
 	
@@ -1410,6 +1432,9 @@ public:
 	
 	
 signals:
+	/** Emitted when controls, courses, or their display have changed. */
+	void courseSettingChanged();
+	
 	/**
 	 * Emitted when the map enters or leaves the state which is saved on map.
 	 */
@@ -1604,6 +1629,8 @@ private:
 	void updateSelectionRenderables(const Object* object);
 	void removeSelectionRenderables(const Object* object);
 	
+	void drawCourses(QPainter* painter, const RenderConfig& config);
+	
 	static void initStatic();
 	
 	QExplicitlySharedDataPointer<MapColorSet> color_set;
@@ -1624,6 +1651,11 @@ private:
 	QScopedPointer<MapRenderables> selection_renderables;
 	
 	QString map_notes;
+	
+	QScopedPointer<CourseSetting> course_setting;
+	QScopedPointer<CourseView> course_view;
+	mutable QScopedPointer<CourseLayer> course_layer;  // created on demand
+	mutable unsigned int course_layer_scale = 0;       // 0 if the layer needs to be updated
 	
 	QScopedPointer<Georeferencing> georeferencing;
 	

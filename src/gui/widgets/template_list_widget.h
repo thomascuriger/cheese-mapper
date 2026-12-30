@@ -158,6 +158,7 @@ private:
 	
 	QAction* duplicate_action;
 	QAction* move_by_hand_action;
+	QAction* favorite_action = {};
 	QAction* position_action;
 	QAction* import_action;
 	QAction* georef_action;

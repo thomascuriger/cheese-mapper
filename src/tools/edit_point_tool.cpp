@@ -336,7 +336,10 @@ void EditPointTool::dragStart()
 	}
 	else
 	{
-		startEditing(map()->selectedObjects());
+		auto objects = map()->selectedObjects();
+		if (hover_state.testFlag(OverObjectNode) && hover_object->getType() == Object::Path)
+			objects = withCongruentObjects(std::move(objects), { hover_object->asPath()->getCoordinate(hover_point) });
+		startEditing(objects);
 		startEditingSetup();
 		
 		if (active_modifiers & Qt::ControlModifier)
@@ -899,6 +902,14 @@ void EditPointTool::startEditingSetup()
 			
 		case Object::Path:
 			object_mover->addPoint(hover_object->asPath(), hover_point);
+			if (Settings::getInstance().getSetting(Settings::EditTool_MoveCongruentPoints).toBool())
+			{
+				for (auto* object : editedObjects())
+				{
+					if (object->getType() == Object::Path)
+						object_mover->addCongruentPoints(object->asPath());
+				}
+			}
 			setupAngleHelperFromHoverObject();
 			break;
 			

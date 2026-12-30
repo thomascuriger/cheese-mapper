@@ -40,9 +40,13 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QByteArray>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDate>
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
 #include <QDir>
 #include <QDockWidget>
 #include <QEvent>
@@ -103,6 +107,7 @@
 #include "core/map_view.h"
 #include "core/objects/boolean_tool.h"
 #include "core/objects/object.h"
+#include "core/objects/object_geometry.h"
 #include "core/objects/object_operations.h"
 #include "core/symbols/symbol.h"
 #include "core/symbols/symbol_icon_decorator.h"
@@ -120,7 +125,16 @@
 #include "gui/util_gui.h"
 #include "gui/map/map_dialog_scale.h"
 #include "gui/map/map_editor_activity.h"
+#include "gui/map/map_check_feature.h"
+#include "gui/map/map_compare_feature.h"
+#include "gui/map/map_course_feature.h"
+#include "gui/map/map_route_feature.h"
+#ifdef QT_NETWORK_LIB
+#include "gui/map/map_livelox_feature.h"
+#include "gui/map/map_share_feature.h"
+#endif
 #include "gui/map/map_find_feature.h"
+#include "gui/map/map_layout_feature.h"
 #include "gui/map/map_information_dialog.h"
 #include "gui/map/map_notes.h"
 #include "gui/map/map_widget.h"
@@ -171,6 +185,7 @@
 
 #ifdef MAPPER_USE_GDAL
 #include "gdal/ogr_template.h"
+#include "gdal/raster_feature.h"
 #endif
 
 
@@ -457,6 +472,7 @@ void MapEditorController::setEditingInProgress(bool value)
 		select_nothing_act->setEnabled(!editing_in_progress);
 		invert_selection_act->setEnabled(!editing_in_progress);
 		find_feature->setEnabled(!editing_in_progress);
+		check_feature->setEnabled(!editing_in_progress);
 		
 		// Map menu
 		georeferencing_act->setEnabled(!editing_in_progress);
@@ -1005,6 +1021,18 @@ void MapEditorController::createActions()
 	invert_selection_act = newAction("invert-selection", tr("Invert selection"), this, SLOT(invertSelection()), nullptr, QString{}, "edit_menu.html");
 	select_by_current_symbol_act = newAction("select-by-symbol", QApplication::translate("OpenOrienteering::SymbolRenderWidget", "Select all objects with selected symbols"), this, SLOT(selectByCurrentSymbols()), nullptr, QString{}, "edit_menu.html");
 	find_feature = std::make_unique<MapFindFeature>(*this);
+	check_feature = std::make_unique<MapCheckFeature>(*this);
+	compare_feature = std::make_unique<MapCompareFeature>(*this);
+	course_feature = std::make_unique<MapCourseFeature>(*this);
+	route_feature = std::make_unique<MapRouteFeature>(*this);
+#ifdef QT_NETWORK_LIB
+	livelox_feature = std::make_unique<MapLiveloxFeature>(*this);
+	share_feature = std::make_unique<MapShareFeature>(*this, *compare_feature);
+#endif
+	layout_feature = std::make_unique<MapLayoutFeature>(*this);
+#ifdef MAPPER_USE_GDAL
+	raster_feature = std::make_shared<RasterFeature>(*this);
+#endif
 	
 	clear_undo_redo_history_act = newAction("clearundoredohistory", tr("Clear undo / redo history"), this, SLOT(clearUndoRedoHistory()), nullptr, tr("Clear the undo / redo history to reduce map file size."), "edit_menu.html");
 	
@@ -1024,6 +1052,13 @@ void MapEditorController::createActions()
 	hatch_areas_view_act = newCheckAction("hatchareasview", tr("Hatch areas"), this, SLOT(hatchAreas(bool)), "view-hatch-areas.png", QString{}, "view_menu.html");
 	baseline_view_act = newCheckAction("baselineview", tr("Baseline view"), this, SLOT(baselineView(bool)), "view-baseline.png", QString{}, "view_menu.html");
 	hide_all_templates_act = newCheckAction("hidealltemplates", tr("Hide all templates"), this, SLOT(hideAllTemplates(bool)), nullptr, QString{}, "view_menu.html");
+	legibility_halo_act = newCheckAction("legibilityhalo", tr("Legibility halo"), nullptr, nullptr, nullptr, tr("While drawing, show the minimum gap to other objects."));
+	legibility_halo_act->setChecked(Settings::getInstance().getSetting(Settings::MapEditor_LegibilityHalo).toBool());
+	connect(legibility_halo_act, &QAction::triggered, this, [](bool checked) {
+		Settings::getInstance().setSetting(Settings::MapEditor_LegibilityHalo, checked);
+	});
+	next_favorite_template_act = newAction("nextfavoritetemplate", tr("Show next favorite template"), nullptr, nullptr, nullptr, tr("Switch between the templates which are marked as favorite."));
+	connect(next_favorite_template_act, &QAction::triggered, this, &MapEditorController::showNextFavoriteTemplate);
 	overprinting_simulation_act = newCheckAction("overprintsimulation", tr("Overprinting simulation"), this, SLOT(overprintingSimulation(bool)), nullptr, QString{}, "view_menu.html");
 	
 	symbol_window_act = newCheckAction("symbolwindow", tr("Symbol window"), this, SLOT(showSymbolWindow(bool)), "symbols.png", tr("Show/Hide the symbol window"), "symbol_dock_widget.html");
@@ -1062,6 +1097,17 @@ void MapEditorController::createActions()
 	switch_symbol_act = newAction("switchsymbol", tr("Switch symbol"), this, SLOT(switchSymbolClicked()), "tool-switch-symbol.png", QString{}, "toolbars.html#switch_symbol");
 	fill_border_act = newAction("fillborder", tr("Fill / Create border"), this, SLOT(fillBorderClicked()), "tool-fill-border.png", QString{}, "toolbars.html#fill_create_border");
 	switch_dashes_act = newAction("switchdashes", tr("Switch dash direction"), this, SLOT(switchDashesClicked()), "tool-switch-dashes.png", QString{}, "toolbars.html#switch_dashes");
+	mirror_horizontal_act = newAction("mirrorhorizontal", tr("Mirror horizontally"), nullptr, nullptr, nullptr, tr("Swap left and right of the selected objects."));
+	connect(mirror_horizontal_act, &QAction::triggered, this, [this]() { mirrorObjects(Qt::Horizontal); });
+	mirror_vertical_act = newAction("mirrorvertical", tr("Mirror vertically"), nullptr, nullptr, nullptr, tr("Swap top and bottom of the selected objects."));
+	connect(mirror_vertical_act, &QAction::triggered, this, [this]() { mirrorObjects(Qt::Vertical); });
+	move_parallel_act = newAction("moveparallel", tr("Move parallel..."), nullptr, nullptr, nullptr, tr("Move or duplicate the selected lines and areas in parallel."));
+	connect(move_parallel_act, &QAction::triggered, this, &MapEditorController::moveParallelClicked);
+	move_congruent_act = newCheckAction("movecongruent", tr("Move shared borders together"), nullptr, nullptr, nullptr, tr("When editing points and lines, move the points of other objects at the same position, too."));
+	move_congruent_act->setChecked(Settings::getInstance().getSetting(Settings::EditTool_MoveCongruentPoints).toBool());
+	connect(move_congruent_act, &QAction::triggered, this, [](bool checked) {
+		Settings::getInstance().setSetting(Settings::EditTool_MoveCongruentPoints, checked);
+	});
 	connect_paths_act = newAction("connectpaths", tr("Connect paths"), this, SLOT(connectPathsClicked()), "tool-connect-paths.png", QString{}, "toolbars.html#connect");
 	
 	cut_tool_act = newToolAction("cutobject", tr("Cut object"), this, SLOT(cutClicked()), "tool-cut.png", QString{}, "toolbars.html#cut_tool");
@@ -1157,6 +1203,11 @@ void MapEditorController::createMenuAndToolbars()
 	insertion_act = print_act;
 #endif
 	file_menu->insertAction(insertion_act, import_act);
+	file_menu->insertAction(insertion_act, compare_feature->compareAction());
+	file_menu->insertAction(insertion_act, compare_feature->mergeAction());
+#ifdef QT_NETWORK_LIB
+	file_menu->insertAction(insertion_act, share_feature->showAction());
+#endif
 #ifdef QT_PRINTSUPPORT_LIB
 	QMenu* export_menu = new QMenu(tr("&Export as..."), file_menu);
 	export_menu->menuAction()->setMenuRole(QAction::NoRole);
@@ -1189,6 +1240,7 @@ void MapEditorController::createMenuAndToolbars()
 	edit_menu->addSeparator();
 	edit_menu->addAction(find_feature->showDialogAction());
 	edit_menu->addAction(find_feature->findNextAction());
+	edit_menu->addAction(check_feature->showDialogAction());
 	edit_menu->addSeparator();
 	edit_menu->addAction(clear_undo_redo_history_act);
 	
@@ -1206,7 +1258,9 @@ void MapEditorController::createMenuAndToolbars()
 	view_menu->addAction(hatch_areas_view_act);
 	view_menu->addAction(baseline_view_act);
 	view_menu->addAction(overprinting_simulation_act);
+	view_menu->addAction(legibility_halo_act);
 	view_menu->addAction(hide_all_templates_act);
+	view_menu->addAction(next_favorite_template_act);
 	view_menu->addSeparator();
 	QMenu* coordinates_menu = new QMenu(tr("Display coordinates as..."), view_menu);
 	coordinates_menu->menuAction()->setMenuRole(QAction::NoRole);
@@ -1240,6 +1294,9 @@ void MapEditorController::createMenuAndToolbars()
 	tools_menu->addAction(switch_symbol_act);
 	tools_menu->addAction(fill_border_act);
 	tools_menu->addAction(switch_dashes_act);
+	tools_menu->addAction(mirror_horizontal_act);
+	tools_menu->addAction(mirror_vertical_act);
+	tools_menu->addAction(move_parallel_act);
 	tools_menu->addAction(connect_paths_act);
 	tools_menu->addAction(boolean_union_act);
 	tools_menu->addAction(boolean_intersection_act);
@@ -1257,6 +1314,8 @@ void MapEditorController::createMenuAndToolbars()
 	tools_menu->addAction(clip_area_act);
 	tools_menu->addAction(erase_area_act);
 	tools_menu->addAction(distribute_points_act);
+	tools_menu->addSeparator();
+	tools_menu->addAction(move_congruent_act);
 	tools_menu->addAction(touch_cursor_action);
 	
 	// Map menu
@@ -1269,6 +1328,9 @@ void MapEditorController::createMenuAndToolbars()
 	map_menu->addAction(rotate_map_act);
 	map_menu->addAction(map_notes_act);
 	map_menu->addAction(map_info_act);
+	auto* layout_menu = map_menu->addMenu(tr("Insert layout element"));
+	layout_menu->menuAction()->setMenuRole(QAction::NoRole);
+	layout_feature->addActions(*layout_menu);
 	map_menu->addSeparator();
 	updateMapPartsUI();
 	map_menu->addAction(mappart_add_act);
@@ -1277,6 +1339,15 @@ void MapEditorController::createMenuAndToolbars()
 	map_menu->addMenu(mappart_move_menu);
 	map_menu->addMenu(mappart_merge_menu);
 	map_menu->addAction(mappart_merge_act);
+	
+	// Courses menu
+	auto* courses_menu = window->menuBar()->addMenu(tr("&Courses"));
+	course_feature->addActions(*courses_menu);
+	courses_menu->addSeparator();
+	courses_menu->addAction(route_feature->showAction());
+#ifdef QT_NETWORK_LIB
+	courses_menu->addAction(livelox_feature->showAction());
+#endif
 	
 	// Symbols menu
 	QMenu* symbols_menu = window->menuBar()->addMenu(tr("Sy&mbols"));
@@ -1301,6 +1372,12 @@ void MapEditorController::createMenuAndToolbars()
 	template_menu->addSeparator();
 	template_menu->addAction(open_template_act);
 	template_menu->addAction(reopen_template_act);
+#ifdef MAPPER_USE_GDAL
+	template_menu->addSeparator();
+	template_menu->addAction(raster_feature->onlineMapAction());
+	template_menu->addAction(raster_feature->terrainAction());
+	template_menu->addAction(raster_feature->pointCloudAction());
+#endif
 	
 	// Extend and activate general toolbar
 	QToolBar* main_toolbar = window->getGeneralToolBar();
@@ -1700,6 +1777,16 @@ void MapEditorController::detach()
 	gps_marker_display = nullptr;
 	
 	find_feature.reset(nullptr);
+	check_feature.reset(nullptr);
+	compare_feature.reset(nullptr);
+	course_feature.reset(nullptr);
+	route_feature.reset(nullptr);
+#ifdef QT_NETWORK_LIB
+	livelox_feature.reset(nullptr);
+	share_feature.reset(nullptr);
+#endif
+	layout_feature.reset(nullptr);
+	raster_feature.reset();
 	paint_feature.reset(nullptr);
 	
 	window->setCentralWidget(nullptr);
@@ -2170,6 +2257,15 @@ void MapEditorController::hideAllTemplates(bool checked)
 {
 	hide_all_templates_act->setChecked(checked);
 	main_view->setAllTemplatesHidden(checked);
+}
+
+void MapEditorController::showNextFavoriteTemplate()
+{
+	auto* temp = main_view->showNextFavoriteTemplate();
+	hide_all_templates_act->setChecked(main_view->areAllTemplatesHidden());
+	window->showStatusBarMessage(temp ? temp->getTemplateFilename()
+	                                  : tr("There is no favorite template. Mark templates as favorite in the template window."),
+	                             2000);
 }
 
 void MapEditorController::overprintingSimulation(bool checked)
@@ -2653,6 +2749,9 @@ void MapEditorController::updateObjectDependentActions()
 	rotate_act->setStatusTip(tr("Rotate the selected objects.") + (rotate_act->isEnabled() ? QString{} : QString(QLatin1Char(' ') + tr("Select at least one object to activate this tool."))));
 	scale_act->setEnabled(have_selection);
 	scale_act->setStatusTip(tr("Scale the selected objects.") + (scale_act->isEnabled() ? QString{} : QString(QLatin1Char(' ') + tr("Select at least one object to activate this tool."))));
+	mirror_horizontal_act->setEnabled(have_selection);
+	mirror_vertical_act->setEnabled(have_selection);
+	move_parallel_act->setEnabled(have_area || have_line);
 	mappart_move_menu->setEnabled(have_selection && have_multiple_parts);
 	
 	// have_rotatable_pattern || have_rotatable_point
@@ -3145,6 +3244,102 @@ void MapEditorController::switchDashesClicked()
 	map->setObjectsDirty();
 	map->push(undo_step);
 	map->emitSelectionEdited();
+}
+
+void MapEditorController::mirrorObjects(Qt::Orientation orientation)
+{
+	if (map->selectedObjects().empty())
+		return;
+	
+	QRectF extent;
+	for (auto const* object : map->selectedObjects())
+		object->includeControlPointsRect(extent);
+	auto const center = MapCoordF(extent.center());
+	
+	auto* undo_step = new ReplaceObjectsUndoStep(map);
+	auto* part = map->getCurrentPart();
+	for (auto* object : map->selectedObjects())
+	{
+		undo_step->addObject(part->findObjectIndex(object), object->duplicate());
+		mirrorObject(*object, center, orientation);
+		object->update();
+	}
+	map->setObjectsDirty();
+	map->push(undo_step);
+	map->emitSelectionEdited();
+}
+
+void MapEditorController::moveParallelClicked()
+{
+	QDialog dialog(window, Qt::WindowSystemMenuHint | Qt::WindowTitleHint);
+	dialog.setWindowTitle(tr("Move parallel"));
+	
+	auto* distance_edit = Util::SpinBox::create(2, 0.01, 1000.0, tr("mm", "millimeters"), 0.1);
+	distance_edit->setValue(0.5);
+	auto* side_box = new QComboBox();
+	side_box->addItem(tr("Right side of lines, outside of closed objects"), 1);
+	side_box->addItem(tr("Left side of lines, inside of closed objects"), -1);
+	auto* duplicate_check = new QCheckBox(tr("Keep the original objects"));
+	auto* button_box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+	connect(button_box, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+	connect(button_box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+	
+	auto* layout = new QFormLayout(&dialog);
+	layout->addRow(tr("Distance:"), distance_edit);
+	layout->addRow(tr("Direction:"), side_box);
+	layout->addRow(duplicate_check);
+	layout->addRow(button_box);
+	
+	if (dialog.exec() != QDialog::Accepted)
+		return;
+	
+	auto const count = moveParallel(distance_edit->value() * side_box->currentData().toInt(), duplicate_check->isChecked());
+	if (count == 0)
+		QMessageBox::warning(window, tr("Error"), tr("The selected objects cannot be moved by this distance."));
+}
+
+int MapEditorController::moveParallel(double distance, bool duplicate)
+{
+	std::vector<std::pair<Object*, std::unique_ptr<PathObject>>> new_paths;
+	for (auto* object : map->selectedObjects())
+	{
+		if (object->getType() != Object::Path)
+			continue;
+		if (auto path = makeParallelPath(*object->asPath(), distance))
+			new_paths.emplace_back(object, std::move(path));
+	}
+	if (new_paths.empty())
+		return 0;
+	
+	auto* part = map->getCurrentPart();
+	if (duplicate)
+	{
+		auto* undo_step = new DeleteObjectsUndoStep(map);
+		map->clearObjectSelection(false);
+		for (auto& item : new_paths)
+		{
+			auto* path = item.second.release();
+			map->addObject(path);
+			undo_step->addObject(part->findObjectIndex(path));
+			map->addObjectToSelection(path, false);
+		}
+		map->push(undo_step);
+		map->emitSelectionChanged();
+	}
+	else
+	{
+		auto* undo_step = new ReplaceObjectsUndoStep(map);
+		for (auto& item : new_paths)
+		{
+			undo_step->addObject(part->findObjectIndex(item.first), item.first->duplicate());
+			item.first->copyFrom(*item.second);
+			item.first->update();
+		}
+		map->push(undo_step);
+	}
+	map->setObjectsDirty();
+	map->emitSelectionEdited();
+	return int(new_paths.size());
 }
 
 /// \todo Review use of container API
@@ -4363,6 +4558,7 @@ void MapEditorController::setViewOptionsEnabled(bool enabled)
 // 	baseline_view_act->setEnabled(enabled);
 	overprinting_simulation_act->setEnabled(enabled);
 	hide_all_templates_act->setEnabled(enabled);
+	next_favorite_template_act->setEnabled(enabled);
 }
 
 

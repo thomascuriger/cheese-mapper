@@ -40,6 +40,7 @@
 #include <QString>
 
 #include "core/map.h"
+#include "settings.h"
 #include "core/map_view.h"
 #include "core/path_coord.h"
 #include "core/objects/object.h"
@@ -218,7 +219,13 @@ void EditLineTool::dragStart()
 	}
 	else
 	{
-		startEditing(map->selectedObjects());
+		auto objects = map->selectedObjects();
+		if (!hoveringOverFrame())
+		{
+			auto const end = hover_line + (hover_object->getCoordinate(hover_line).isCurveStart() ? 3 : 1);
+			objects = withCongruentObjects(std::move(objects), { hover_object->getCoordinate(hover_line), hover_object->getCoordinate(end) });
+		}
+		startEditing(objects);
 		snap_exclude_object = hover_object;
 		
 		// Collect elements to move
@@ -233,6 +240,14 @@ void EditLineTool::dragStart()
 			Q_ASSERT(hover_object);
 			
 			object_mover->addLine(hover_object, hover_line);
+			if (Settings::getInstance().getSetting(Settings::EditTool_MoveCongruentPoints).toBool())
+			{
+				for (auto* object : editedObjects())
+				{
+					if (object->getType() == Object::Path)
+						object_mover->addCongruentPoints(object->asPath());
+				}
+			}
 			
 			if (!hover_object->getCoordinate(hover_line).isCurveStart())
 				angle_helper->setActive(true);

@@ -26,6 +26,7 @@
 #include <vector>
 
 #include <QObject>
+#include <QPainterPath>
 #include <QRectF>
 #include <QString>
 
@@ -121,6 +122,16 @@ protected:
 	/** Extends the rect to cover all preview objects. */
 	void includePreviewRects(QRectF& rect);
 	
+	/** Draws the area which needs to stay free of objects of the same color. */
+	void drawLegibilityHalo(QPainter* painter) const;
+	
+public:
+	/**
+	 * Returns the outline of the minimum gap (in mm) around the given path.
+	 */
+	static QPainterPath legibilityHalo(const PathObject& path, const Symbol& symbol, qreal gap);
+	
+protected:
 	/** Draws the preview objects. */
 	void drawPreviewObjects(QPainter* painter, MapWidget* widget);
 	

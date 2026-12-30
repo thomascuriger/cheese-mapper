@@ -22,6 +22,7 @@
 #define OPENORIENTEERING_TOOLS_T_H
 
 #include <QObject>
+#include <QTemporaryDir>
 
 
 /**
@@ -30,6 +31,9 @@
 class ToolsTest : public QObject
 {
 Q_OBJECT
+private:
+	QTemporaryDir settings_dir;
+	
 private slots:
 	void initTestCase();
 	
@@ -38,6 +42,19 @@ private slots:
 	void paintOnTemplateFeature();
 	
 	void testFindObjects();
+	
+	void sharedBorders_data();
+	void sharedBorders();
+	
+	void mirrorAndMoveParallel();
+	
+	void checkMap();
+	
+	void legibilityHalo();
+	
+	void favoriteTemplates();
+	
+	void fileBackup();
 };
 
 #endif

@@ -230,6 +230,12 @@ protected:
 	void startEditing();
 	void startEditing(Object* object);
 	void startEditing(const std::set<Object*>& objects);
+	/// Returns the given objects, and the paths which share the given point.
+	/// 
+	/// If moving shared borders together is not enabled in the settings,
+	/// this function just returns the given objects.
+	std::set<Object*> withCongruentObjects(std::set<Object*> objects, const std::vector<MapCoord>& positions) const;
+	
 	void abortEditing();
 	
 	ObjectsRange editedObjects() { return ObjectsRange { edited_items }; }

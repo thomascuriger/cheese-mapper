@@ -558,6 +558,11 @@ public:
 	inline int getTemplateGroup() const {return template_group;}
 	inline void setTemplateGroup(int value) {template_group = value;}
 	
+	/// Returns true if the template belongs to the user's favorites.
+	/// \see MapView::showNextFavoriteTemplate()
+	bool isFavorite() const { return is_favorite; }
+	void setFavorite(bool value) { is_favorite = value; }
+	
 	inline bool hasUnsavedChanges() const {return has_unsaved_changes;}
 	void setHasUnsavedChanges(bool value);
 	
@@ -798,6 +803,9 @@ protected:
 	/// Number of the template group. If the template is not grouped, this is set to -1.
 	/// \todo Switch to initialization with -1. ATM 0 is kept for compatibility.
 	int template_group = 0;
+	
+	/// Marks a template for quick switching
+	bool is_favorite = false;
 	
 	// Transformation matrices calculated from cur_trans
 	Matrix map_to_template;

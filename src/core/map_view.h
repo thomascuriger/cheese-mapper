@@ -302,6 +302,15 @@ public:
 	 */
 	bool areAllTemplatesHidden() const;
 	
+	/**
+	 * Shows the next one of the favorite templates, and hides the other ones.
+	 * 
+	 * Templates which are not favorites are not affected. The first favorite
+	 * follows after the last one, or when no favorite was visible.
+	 * Returns the template which is visible now, or nullptr if there are no favorites.
+	 */
+	const Template* showNextFavoriteTemplate();
+	
 	
 	/** Returns if the map grid is visible. */
 	bool isGridVisible() const;

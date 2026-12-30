@@ -80,6 +80,15 @@ public:
 	void addTextHandle(TextObject* text, MapCoordVector::size_type handle);
 	
 	/**
+	 * Adds all points of the given path which are at the position of a point
+	 * which is already in the set of elements to move.
+	 * 
+	 * This keeps shared borders of objects together. Curve handles match only
+	 * other curve handles. Returns the number of matching points.
+	 */
+	int addCongruentPoints(PathObject* object);
+	
+	/**
 	 * Moves the elements.
 	 * @param move_opposite_handles Opposite curve handles either operate 
 	 *        in "click in" mode or move independently.

@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="courses/Course_Design_10000.omap">symbol sets/10000/Course_Design_10000.omap</file>
         <file>images/about.png</file>
         <file>images/arrow-down.png</file>
         <file>images/arrow-left.png</file>

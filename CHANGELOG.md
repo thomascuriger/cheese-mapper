@@ -20,6 +20,7 @@ The newest changes are at the top. Planned features are in [`TODO.md`](TODO.md).
 - Legs can be bent and numbers can be moved by dragging. Out-of-bounds areas, crossing points, refreshments and other
   symbols are drawn for one course or for all courses.
 - **Control descriptions** with the IOF symbols, edited in a table like the printed one, and placed on the map for each course.
+  They can also be printed separately or saved as PDF file, with several copies on each page, for each course and for all controls.
 - **Forks and loops**: `S1 (31 | 32) 33 [34 35 33 | 36 37 33] F1`. Relay teams get balanced variations, as a table and CSV file.
 - **Map exchange and map flip**: `31 /`. Each part of the map can be displayed and printed separately.
 - **Output**: a PDF file for each course, variation and part of the map; IOF XML 3.0 including variations and relay teams;

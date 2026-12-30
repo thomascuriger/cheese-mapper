@@ -137,7 +137,7 @@ CourseWidget::CourseWidget(Map& map, const std::vector<QAction*>& control_action
 	visible_check = new QCheckBox(tr("Show courses"));
 	description_check = new QCheckBox(tr("Description on the map"));
 	auto* output_button = new QToolButton();
-	output_button->setText(tr("Output"));
+	output_button->setText(tr("Print / Export"));
 	output_button->setPopupMode(QToolButton::InstantPopup);
 	auto* output_menu = new QMenu(output_button);
 	for (auto* action : output_actions)
@@ -253,7 +253,7 @@ void CourseWidget::update()
 		else if (items.empty())
 			info_label->setText(tr("Choose \"Start\", \"Control\" or \"Finish\" above the map, and click on the map."));
 		else
-			info_label->setText(tr("Click a control to select it. Click a box again to choose the symbol."));
+			info_label->setText(tr("Click a box in the columns C to H to choose the symbol."));
 	}
 	else
 	{
@@ -263,7 +263,7 @@ void CourseWidget::update()
 		else if (!unused.isEmpty())
 			info_label->setText(tr("Not used in any course: %1").arg(unused.join(QLatin1String(", "))));
 		else
-			info_label->setText(tr("Click a control to select it. Click a box again to choose the symbol."));
+			info_label->setText(tr("Click a box in the columns C to H to choose the symbol."));
 	}
 	
 	visible_check->setChecked(view.visible);
@@ -485,7 +485,9 @@ void CourseWidget::cellClicked(int row, int column)
 		auto view = map.courseView();
 		view.select(currentCourse() ? CourseView::ItemSelected : CourseView::ControlSelected, data.index);
 		map.setCourseView(view);
-		return;
+		// The code can be edited by another click, but the symbols are available immediately.
+		if (column < 2 || std::size_t(row) >= rows.size() || rows[std::size_t(row)].code != data.code)
+			return;
 	}
 	if (table->columnSpan(row, column) == num_columns)
 		showSymbols(row, 2);  // The type of route to the finish

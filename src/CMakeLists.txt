@@ -178,6 +178,7 @@ set(Mapper_Common_SRCS
   gui/map/map_dialog_scale.cpp
   gui/map/map_check_feature.cpp
   gui/map/map_compare_feature.cpp
+  gui/course_description_dialog.cpp
   gui/course_dialogs.cpp
   gui/map/map_course_feature.cpp
   gui/map/map_route_feature.cpp

@@ -29,6 +29,7 @@
 #include <QtGlobal>
 #include <QtMath>
 #include <QColor>
+#include <QCoreApplication>
 #include <QLatin1Char>
 #include <QLatin1String>
 #include <QLineF>
@@ -47,6 +48,13 @@
 #include "core/symbols/line_symbol.h"
 #include "core/symbols/symbol.h"
 #include "core/symbols/text_symbol.h"
+
+
+/// Q_INIT_RESOURCE must not be used in any namespace.
+static void initResources()
+{
+	Q_INIT_RESOURCE(resources);
+}
 
 
 namespace OpenOrienteering {
@@ -115,7 +123,9 @@ CourseLayer::~CourseLayer() = default;
 
 void CourseLayer::loadSymbols()
 {
-	if (!layer_map->loadFrom(QStringLiteral("data:/symbol sets/10000/Course_Design_10000.omap")))
+	// The symbol set is part of the program, because course setting doesn't work without it.
+	initResources();
+	if (!layer_map->loadFrom(QStringLiteral(":/courses/Course_Design_10000.omap")))
 	{
 		qWarning("Cannot load the symbol set for courses");
 		return;
@@ -581,7 +591,7 @@ void CourseLayer::addDescription(const CourseSetting& setting, const Course& cou
 			if (!route.startsWith(QLatin1String("14.")) || !symbol(route))
 				route = QStringLiteral("14.3");
 			addPoint(route, origin + MapCoordF(0.5 * width, (row + 0.5) * box_size));
-			auto const distance = distance_to_last();
+			auto const distance = course.score ? 0.0 : distance_to_last();
 			if (distance > 0)
 				addText(small_text, origin + MapCoordF(0.5 * width, (row + 0.5) * box_size), QString::number(qRound(distance / 10) * 10) + QLatin1String(" m"));
 		}
@@ -627,12 +637,60 @@ void CourseLayer::addDescription(const CourseSetting& setting, const Course& cou
 }
 
 
-void CourseLayer::update(const CourseSetting& setting, const CourseView& view, unsigned int scale_denominator)
+void CourseLayer::clear()
 {
 	auto* part = layer_map->getCurrentPart();
 	while (part->getNumObjects() > 0)
 		part->deleteObject(part->getNumObjects() - 1);
 	label_rects.clear();
+}
+
+
+QRectF CourseLayer::showDescription(const CourseSetting& setting, int index, int variation, unsigned int scale_denominator)
+{
+	clear();
+	if (!valid)
+		return {};
+	
+	Course course;
+	if (index >= 0 && std::size_t(index) < setting.courses.size())
+	{
+		course = setting.courses[std::size_t(index)];
+	}
+	else
+	{
+		course.name = QCoreApplication::translate("OpenOrienteering::CourseWidget", "All controls");
+		course.score = true;
+		auto controls = setting.controls;
+		controls.erase(std::remove_if(begin(controls), end(controls), [](const CourseControl& control) { return control.type == CourseControl::Finish; }), end(controls));
+		std::stable_sort(begin(controls), end(controls), [](const CourseControl& a, const CourseControl& b) {
+			return a.type != b.type ? a.type < b.type : a.code.toInt() < b.code.toInt();
+		});
+		for (auto const& control : controls)
+			course.sequence += control.code + QLatin1Char(' ');
+	}
+	course.description_position = MapCoord(0, 0);
+	
+	auto const sequence = CourseSequence::parse(course.sequence);
+	if (sequence.empty())
+		return {};
+	variation = qBound(0, variation, sequence.numVariations() - 1);
+	auto const items = sequence.items(variation);
+	auto const num_items = std::count_if(begin(items), end(items), [&setting](const CourseItem& item) { return setting.findControl(item.code); });
+	if (num_items == 0)
+		return {};
+	auto name = course.name;
+	auto const variation_name = sequence.variationName(variation);
+	if (!variation_name.isEmpty())
+		name += QLatin1Char(' ') + variation_name;
+	addDescription(setting, course, name, items, 0, items.size() - 1, scale_denominator);
+	return descriptionRect({}, course, std::size_t(num_items));
+}
+
+
+void CourseLayer::update(const CourseSetting& setting, const CourseView& view, unsigned int scale_denominator)
+{
+	clear();
 	if (!valid || !view.visible)
 		return;
 	

@@ -74,6 +74,14 @@ public:
 	/** Creates the objects for the given view. */
 	void update(const CourseSetting& setting, const CourseView& view, unsigned int scale_denominator);
 	
+	/**
+	 * Creates the objects for a control description, for printing it separately.
+	 * 
+	 * An index of -1 selects all controls. The description starts at the origin
+	 * of the coordinate system. Returns its area, or an empty rectangle.
+	 */
+	QRectF showDescription(const CourseSetting& setting, int index, int variation, unsigned int scale_denominator);
+	
 	void draw(QPainter* painter, const RenderConfig& config);
 	
 	/** Returns the internal map, with symbols and objects. */
@@ -104,6 +112,7 @@ private:
 	struct Label;
 	
 	void loadSymbols();
+	void clear();
 	void setSymbolScale(double scale);
 	void add(Object* object);
 	void addPoint(const QString& number, const MapCoordF& position, double rotation = 0);

@@ -73,6 +73,7 @@
 #include "core/map.h"
 #include "core/symbols/symbol.h"
 #include "fileformats/course_data_export.h"
+#include "gui/course_description_dialog.h"
 #include "gui/course_dialogs.h"
 #include "gui/file_dialog.h"
 #include "gui/main_window.h"
@@ -288,6 +289,9 @@ MapCourseFeature::MapCourseFeature(MapEditorController& controller)
 	auto const add_output = [this, make_action](const QString& text, void (MapCourseFeature::*slot)()) {
 		output_actions.push_back(make_action(text, slot));
 	};
+#ifdef QT_PRINTSUPPORT_LIB
+	add_output(tr("Print control descriptions, or save as PDF..."), &MapCourseFeature::printDescriptions);
+#endif
 	add_output(tr("Export courses as PDF files..."), &MapCourseFeature::exportPdfFiles);
 	add_output(tr("Export IOF XML 3.0..."), &MapCourseFeature::exportIofXml);
 	add_output(tr("Statistics..."), &MapCourseFeature::showStatistics);
@@ -594,6 +598,16 @@ void MapCourseFeature::deleteUnusedControls()
 	for (auto const& code : codes)
 		setting.removeControl(code);
 	changeCourses(setting, currentCourse());
+}
+
+
+void MapCourseFeature::printDescriptions()
+{
+#ifdef QT_PRINTSUPPORT_LIB
+	auto* window = controller.getWindow();
+	CourseDescriptionDialog dialog(*controller.getMap(), window->currentPath(), window);
+	dialog.exec();
+#endif
 }
 
 

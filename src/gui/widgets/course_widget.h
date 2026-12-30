@@ -47,8 +47,8 @@ class Map;
 /**
  * Displays and edits the control description of the displayed course.
  * 
- * The first click selects a control. Clicking a box of the selected control
- * opens the list of symbols.
+ * A click selects a control. Clicking a box in the columns C to H opens the
+ * list of symbols.
  */
 class CourseWidget : public QWidget
 {

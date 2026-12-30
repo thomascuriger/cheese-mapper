@@ -123,6 +123,8 @@ private:
 	
 	void exportIofXml();
 	
+	void printDescriptions();
+	
 	void exportPdfFiles();
 	
 	void showStatistics();

@@ -32,6 +32,7 @@
 #include <QFile>
 #include <QImage>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QObject>
@@ -64,6 +65,7 @@
 #include "gui/map/map_course_feature.h"
 #include "gui/map/map_editor.h"
 #include "gui/map/map_widget.h"
+#include "gui/course_description_dialog.h"
 #include "gui/course_dialogs.h"
 #include "gui/widgets/course_bar.h"
 #include "gui/widgets/course_widget.h"
@@ -147,7 +149,6 @@ private slots:
 	void initTestCase()
 	{
 		doStaticInitializations();
-		QDir::addSearchPath(QStringLiteral("data"), QDir(QString::fromUtf8(MAPPER_TEST_SOURCE_DIR)).absoluteFilePath(QStringLiteral("..")));
 	}
 	
 	void sequenceTest()
@@ -742,8 +743,19 @@ private slots:
 		widget.setDescription(QStringLiteral("31"), 1, QStringLiteral("1.10"));
 		QCOMPARE(map.courseSetting().controls[1].description[1], QStringLiteral("1.10"));
 		
-		// Select
-		emit table->cellClicked(3, 3);
+		// Choose a symbol by clicking
+		widget.resize(400, 600);
+		widget.show();
+		auto const position = table->visualItemRect(table->item(3, 4)).center();
+		QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, position);
+		auto* list = widget.findChild<QListWidget*>();
+		QVERIFY(list);
+		QVERIFY(list->count() > 10);
+		auto const symbol = list->item(3)->data(Qt::UserRole).toString();
+		QVERIFY(!symbol.isEmpty());
+		QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, list->visualItemRect(list->item(3)).center());
+		QCOMPARE(map.courseSetting().controls[1].description[2], symbol);
+		QVERIFY(!table->item(3, 4)->icon().isNull());
 		QCOMPARE(map.courseView().selection, CourseView::ControlSelected);
 		QCOMPARE(map.courseView().selected, 1);
 		
@@ -806,6 +818,28 @@ private slots:
 		config.print_area = QRectF(-100, -100, 120, 200);
 		map.setPrinterConfig(config);
 		QVERIFY(MapCourseFeature::exceedsPrintArea(map));
+#endif
+	}
+	
+	void descriptionPdfTest()
+	{
+#ifdef QT_PRINTSUPPORT_LIB
+		Map map;
+		auto setting = makeSetting();
+		setting.courses.front().sequence = QStringLiteral("S1 (31|32) 33 F1");
+		map.setCourseSetting(setting);
+		auto const sheets = CourseDescriptionDialog::sheets(map);
+		QCOMPARE(int(sheets.size()), 3);
+		QCOMPARE(sheets.back().course, -1);
+		QTemporaryDir dir;
+		auto const path = qEnvironmentVariable("DESCRIPTION_PDF_FILE", dir.filePath(QStringLiteral("descriptions.pdf")));
+		QVERIFY(CourseDescriptionDialog::savePdf(map, sheets, 6.0, true, path));
+		QFile file(path);
+		QVERIFY(file.open(QIODevice::ReadOnly));
+		auto const data = file.readAll();
+		QVERIFY(data.startsWith("%PDF"));
+		QVERIFY(data.contains("/Count 3"));
+		QVERIFY(!CourseDescriptionDialog::savePdf(map, {}, 6.0, true, dir.filePath(QStringLiteral("empty.pdf"))));
 #endif
 	}
 	

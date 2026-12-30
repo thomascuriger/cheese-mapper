@@ -60,3 +60,7 @@ The newest changes are at the top. Planned features are in [`TODO.md`](TODO.md).
 - **Exchange with mobile devices** (File menu): a phone or tablet in the same network scans a QR code, downloads the map,
   and sends it back after the field work. The changes are merged, even if the map on the computer was changed in the meantime.
 - **Backup copy** when opening a file, as `<file name>.bak` (option in the general settings, off by default).
+
+### Fixed
+
+- The main window opens on a connected screen, and fits into it, when a monitor was removed.

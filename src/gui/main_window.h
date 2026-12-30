@@ -27,8 +27,10 @@
 #include <Qt>
 #include <QMainWindow>
 #include <QObject>
+#include <QRect>
 #include <QString>
 #include <QStringList>
+#include <QVector>
 
 #include "core/autosave.h"
 #include "fileformats/file_format.h"
@@ -132,6 +134,14 @@ public:
 	 * 
 	 * It no file is open, returns an empty string.
 	 */
+	/**
+	 * Returns a geometry which is completely visible on the given screens.
+	 * 
+	 * The window is moved and shrunk if needed, e.g. after a monitor was removed.
+	 * The first screen is the primary one.
+	 */
+	static QRect visibleGeometry(const QRect& window, const QVector<QRect>& screens);
+	
 	const QString& currentPath() const { return current_path; }
 	
 	/**

@@ -230,6 +230,27 @@ void ToolsTest::editTool()
 
 
 
+void ToolsTest::visibleGeometry()
+{
+	auto const laptop = QRect(0, 0, 1536, 912);
+	auto const monitor = QRect(1536, -200, 1920, 1040);
+	auto const on_laptop = QRect(100, 50, 1000, 700);
+	auto const on_monitor = QRect(1960, -58, 1478, 749);
+	
+	// Visible windows are not changed.
+	QCOMPARE(MainWindow::visibleGeometry(on_laptop, {laptop}), on_laptop);
+	QCOMPARE(MainWindow::visibleGeometry(on_monitor, {laptop, monitor}), on_monitor);
+	QCOMPARE(MainWindow::visibleGeometry({1400, 100, 500, 500}, {laptop, monitor}), QRect(1400, 100, 500, 500));
+	QCOMPARE(MainWindow::visibleGeometry({-7, 0, 782, 919}, {laptop}), QRect(-7, 0, 782, 919));  // docked at the side
+	
+	// The monitor was removed.
+	QCOMPARE(MainWindow::visibleGeometry(on_monitor, {laptop}), QRect(58, 0, 1478, 749));
+	// Too large
+	QCOMPARE(MainWindow::visibleGeometry({47, 78, 1830, 889}, {laptop}), QRect(0, 23, 1536, 889));
+	QCOMPARE(MainWindow::visibleGeometry(on_monitor, {}), on_monitor);
+}
+
+
 void ToolsTest::paintOnTemplateFeature()
 {
 	// Designed for images of 100 mm at 10 pixel per mm.

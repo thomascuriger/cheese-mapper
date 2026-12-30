@@ -31,10 +31,13 @@
 #include <QMessageBox>
 #include <QMenuBar>
 #include <QPushButton>
+#include <QRegion>
 #include <QScopedValueRollback>
+#include <QScreen>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QStyle>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWhatsThis>
@@ -762,6 +765,38 @@ void MainWindow::saveWindowSettings()
 #endif
 }
 
+// static
+QRect MainWindow::visibleGeometry(const QRect& window, const QVector<QRect>& screens)
+{
+	if (screens.isEmpty())
+		return window;
+	
+	QRegion visible_region;
+	auto best_screen = screens.front();
+	auto best_area = 0;
+	for (auto const& screen : screens)
+	{
+		visible_region += screen;
+		auto const common = screen.intersected(window);
+		auto const area = common.isEmpty() ? 0 : common.width() * common.height();
+		if (area > best_area)
+		{
+			best_screen = screen;
+			best_area = area;
+		}
+	}
+	// Some systems add invisible borders to the window.
+	constexpr auto border = 10;
+	if (QRegion(window.adjusted(border, 0, -border, -border)).subtracted(visible_region).isEmpty())
+		return window;
+	
+	auto result = QRect(window.topLeft(), window.size().boundedTo(best_screen.size()));
+	result.moveLeft(qBound(best_screen.left(), result.left(), best_screen.left() + best_screen.width() - result.width()));
+	result.moveTop(qBound(best_screen.top(), result.top(), best_screen.top() + best_screen.height() - result.height()));
+	return result;
+}
+
+
 void MainWindow::loadWindowSettings()
 {
 #if defined(Q_OS_ANDROID)
@@ -776,8 +811,17 @@ void MainWindow::loadWindowSettings()
 	bool maximized = settings.value(QString::fromLatin1("maximized"), false).toBool();
 	settings.endGroup();
 	
-	move(pos);
-	resize(size);
+	// The screens may have changed since the settings were saved.
+	QVector<QRect> screens;
+	if (auto const* primary_screen = QGuiApplication::primaryScreen())
+		screens.push_back(primary_screen->availableGeometry());
+	for (auto const* screen : QGuiApplication::screens())
+		screens.push_back(screen->availableGeometry());
+	// The position includes the title bar, but the size doesn't.
+	auto const title_bar_height = style()->pixelMetric(QStyle::PM_TitleBarHeight);
+	auto geometry = visibleGeometry(QRect(pos, size + QSize(0, title_bar_height)), screens);
+	move(geometry.topLeft());
+	resize(geometry.width(), geometry.height() - title_bar_height);
 	if (maximized)
 		setWindowState((windowState() & ~(Qt::WindowMinimized | Qt::WindowFullScreen))
 		               | Qt::WindowMaximized); // Cf. QWidget::showMaximized()

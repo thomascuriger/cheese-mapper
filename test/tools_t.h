@@ -39,6 +39,8 @@ private slots:
 	
 	void editTool();
 	
+	void visibleGeometry();
+	
 	void paintOnTemplateFeature();
 	
 	void testFindObjects();

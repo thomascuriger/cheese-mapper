@@ -449,6 +449,16 @@ private slots:
 		QVERIFY(!items[1].exchange);
 		
 		QCOMPARE(setting.unusedControls(), list("31"));
+		
+		// With map exchange, only the legs of the displayed part are available.
+		auto with_parts = makeSetting();
+		items = CourseSequence::parse(QStringLiteral("S1 31 32/ 33 F1")).items(0);
+		auto const finish = MapCoordF(with_parts.findControl(QStringLiteral("F1"))->position);
+		QCOMPARE(with_parts.bestInsertion(items, finish, 0, 4), 3);
+		QVERIFY(with_parts.bestInsertion(items, finish, 0, 2) < 2);
+		QCOMPARE(with_parts.bestInsertion({}, finish, 0, -1), -1);
+		items.pop_back();
+		QCOMPARE(with_parts.bestInsertion(items, finish, 0, 3), 3);
 		setting.duplicateCourse(0);
 		QCOMPARE(setting.courses[1].name, QStringLiteral("Long 2"));
 		QVERIFY(!setting.renameCourse(1, QStringLiteral("Long")));
@@ -500,6 +510,10 @@ private slots:
 		QCOMPARE(int(loaded.specials.size()), 1);
 		QCOMPARE(loaded.specials.front().symbol, QStringLiteral("713"));
 		
+		setting.duplicateCourse(1);
+		QCOMPARE(int(setting.specials.size()), 2);
+		QCOMPARE(setting.specials[1].course, setting.courses[2].name);
+		setting.removeCourse(2);
 		setting.removeCourse(1);
 		QVERIFY(setting.specials.empty());
 	}
@@ -666,6 +680,28 @@ private slots:
 		QCOMPARE(sequence(), QStringLiteral("S1 33 31 32 31 34 F1"));
 		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceControl));
 		
+		// A small movement while clicking doesn't matter.
+		auto const num_controls = map->courseSetting().controls.size();
+		press({-5, -20});
+		for (auto x : { -5, -4, -2 })
+		{
+			QMouseEvent event(QEvent::MouseMove, widget->mapToViewport(MapCoordF(x, -20)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+			QApplication::sendEvent(widget, &event);
+		}
+		release({-2, -20});
+		QCOMPARE(map->courseSetting().controls.size(), num_controls + 1);
+		
+		// Undo while dragging: The moved control doesn't exist anymore.
+		press({-2, -20});
+		for (auto x : { -2, 0, 5 })
+		{
+			QMouseEvent event(QEvent::MouseMove, widget->mapToViewport(MapCoordF(x, -20)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+			QApplication::sendEvent(widget, &event);
+		}
+		map->undoManager().undo();
+		release({5, -20});
+		QCOMPARE(map->courseSetting().controls.size(), num_controls);
+		
 		// All controls: new controls are not added to courses, deleting affects all courses.
 		bar->tabBar()->setCurrentIndex(0);
 		QCOMPARE(map->courseView().course, -1);
@@ -758,6 +794,14 @@ private slots:
 		QVERIFY(!table->item(3, 4)->icon().isNull());
 		QCOMPARE(map.courseView().selection, CourseView::ControlSelected);
 		QCOMPARE(map.courseView().selected, 1);
+		
+		// The finish has got only the type of the route, in any column.
+		emit table->cellClicked(6, 5);
+		auto const popups = widget.findChildren<QListWidget*>();
+		QCOMPARE(popups.back()->count(), 4);
+		QCOMPARE(popups.back()->item(1)->data(Qt::UserRole).toString(), QStringLiteral("14.1"));
+		emit popups.back()->itemClicked(popups.back()->item(1));
+		QCOMPARE(map.courseSetting().findControl(QStringLiteral("F1"))->description[0], QStringLiteral("14.1"));
 		
 		// Rename, valid and invalid
 		table->item(3, 1)->setText(QStringLiteral("131"));

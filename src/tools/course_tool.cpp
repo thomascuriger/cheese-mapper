@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <utility>
 
 #include <Qt>
 #include <QtGlobal>
@@ -90,8 +91,9 @@ void CourseTool::initImpl()
 
 void CourseTool::courseChanged()
 {
-	if (!isDragging())
-		dragged = {};
+	// While dragging, e.g. undo may remove the moved element.
+	dragged = {};
+	drag_places_element = false;
 	updateDirtyRect();
 	updateStatusText();
 }
@@ -115,6 +117,28 @@ std::vector<CourseItem> CourseTool::items() const
 }
 
 
+std::pair<int, int> CourseTool::visibleRange(const std::vector<CourseItem>& items) const
+{
+	auto const part = map()->courseView().part;
+	auto const parts = CourseSetting::mapParts(items);
+	if (part >= 0 && std::size_t(part) + 1 < parts.size())
+		return { int(parts[std::size_t(part)]), int(parts[std::size_t(part) + 1]) };
+	return { 0, int(items.size()) - 1 };
+}
+
+
+bool CourseTool::isVisible(const std::vector<CourseItem>& items, const QString& code) const
+{
+	auto const range = visibleRange(items);
+	for (int i = range.first; i <= range.second; ++i)
+	{
+		if (items[std::size_t(i)].code == code)
+			return true;
+	}
+	return false;
+}
+
+
 double CourseTool::tolerance() const
 {
 	return 0.001 * mapWidget()->getMapView()->pixelToLength(clickTolerance());
@@ -128,13 +152,14 @@ CourseTool::Hit CourseTool::hitTest(const MapCoordF& position) const
 	auto const items = this->items();
 	auto const* course = this->course();
 	Hit hit;
+	if (mode == PlaceDescription || mode == PlaceSpecial || !view.visible)
+		return hit;
 	
 	// Controls. While placing controls, all of them are available.
 	auto best_distance = std::numeric_limits<double>::max();
 	for (auto const& control : setting.controls)
 	{
-		if (mode == Select && course
-		    && std::none_of(begin(items), end(items), [&control](const CourseItem& item) { return item.code == control.code; }))
+		if (mode == Select && course && !isVisible(items, control.code))
 			continue;
 		auto const distance = MapCoordF(control.position).distanceTo(position);
 		if (distance < best_distance && distance <= qMax(CourseLayer::symbolRadius(setting, control.type), tolerance()))
@@ -160,7 +185,8 @@ CourseTool::Hit CourseTool::hitTest(const MapCoordF& position) const
 	if (course && !course->score)
 	{
 		best_distance = tolerance();
-		for (std::size_t i = 1; i < items.size(); ++i)
+		auto const range = visibleRange(items);
+		for (auto i = std::size_t(range.first) + 1; int(i) <= range.second; ++i)
 		{
 			auto const points = setting.legPoints(items[i - 1].code, items[i].code);
 			for (std::size_t k = 1; k < points.size(); ++k)
@@ -237,10 +263,12 @@ void CourseTool::selectAt(const MapCoordF& position)
 		if (course())
 		{
 			// If the control is visited several times, clicking again selects the next visit.
-			auto const count = int(items.size());
+			auto const range = visibleRange(items);
+			auto const count = range.second - range.first + 1;
+			auto const start = (previous >= range.first && previous <= range.second) ? previous - range.first : -1;
 			for (int i = 1; i <= count; ++i)
 			{
-				auto const index = (qMax(-1, previous) + i + count) % count;
+				auto const index = range.first + (start + i) % count;
 				if (items[std::size_t(index)].code == hit.code)
 				{
 					view.select(CourseView::ItemSelected, index);
@@ -283,7 +311,13 @@ void CourseTool::placeControl(const QString& code, CourseSetting setting)
 	
 	auto const course_index = std::size_t(view.course);
 	auto position = -1;
-	if (control->type != CourseControl::Control)
+	auto const& old_sequence = setting.courses[course_index].sequence;
+	if (control->type == CourseControl::Control && !old_sequence.isEmpty() && CourseSequence::parse(old_sequence).empty())
+	{
+		// The sequence is being edited, and has got errors.
+		setting.appendToCourse(course_index, code);
+	}
+	else if (control->type != CourseControl::Control)
 	{
 		setting.appendToCourse(course_index, code);
 		// The first start and finish are used by all courses.
@@ -305,7 +339,10 @@ void CourseTool::placeControl(const QString& code, CourseSetting setting)
 		    && view.selected >= 0 && view.selected < int(items.size()))
 			index = view.selected;
 		else
-			index = setting.bestInsertion(items, MapCoordF(control->position));
+		{
+			auto const range = visibleRange(items);
+			index = setting.bestInsertion(items, MapCoordF(control->position), range.first, range.second);
+		}
 		// Nothing can follow the finish.
 		auto const* previous = index >= 0 ? setting.findControl(items[std::size_t(index)].code) : nullptr;
 		if (previous && previous->type == CourseControl::Finish)
@@ -450,8 +487,8 @@ void CourseTool::dragStart()
 {
 	auto const& setting = map()->courseSetting();
 	dragged = {};
-	if (!new_coords.empty())
-		return;
+	drag_offset = MapCoordF();
+	drag_places_element = mode != Select;
 	auto const hit = hitTest(click_pos_map);
 	auto const* control = setting.findControl(hit.code);
 	switch (hit.type)
@@ -476,6 +513,7 @@ void CourseTool::dragStart()
 	case Hit::Nothing:
 		return;
 	}
+	drag_places_element = false;
 	dragged = hit;
 }
 
@@ -510,6 +548,13 @@ std::vector<MapCoordF> CourseTool::draggedLine() const
 
 void CourseTool::dragFinish()
 {
+	if (drag_places_element)
+	{
+		drag_places_element = false;
+		clickRelease();
+		return;
+	}
+	
 	auto setting = map()->courseSetting();
 	auto const position = cur_pos_map + drag_offset;
 	auto* control = setting.findControl(dragged.code);
@@ -559,6 +604,7 @@ void CourseTool::dragFinish()
 
 void CourseTool::dragCanceled()
 {
+	drag_places_element = false;
 	dragged = {};
 	updateDirtyRect();
 }
@@ -724,7 +770,7 @@ void CourseTool::drawImpl(QPainter* painter, MapWidget* widget)
 		painter->setPen(QPen(QColor(205, 120, 225, 200), 2 * scaleFactor()));
 		for (auto const& control : setting.controls)
 		{
-			if (std::any_of(begin(items), end(items), [&control](const CourseItem& item) { return item.code == control.code; }))
+			if (isVisible(items, control.code))
 				continue;
 			if (control.type == CourseControl::Start)
 			{

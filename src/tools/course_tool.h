@@ -20,6 +20,7 @@
 #ifndef OPENORIENTEERING_COURSE_TOOL_H
 #define OPENORIENTEERING_COURSE_TOOL_H
 
+#include <utility>
 #include <vector>
 
 #include <QObject>
@@ -111,6 +112,12 @@ private:
 	/** The controls of the displayed variation */
 	std::vector<CourseItem> items() const;
 	
+	/** The first and last index of the items in the displayed part of the map. */
+	std::pair<int, int> visibleRange(const std::vector<CourseItem>& items) const;
+	
+	/** Returns true if the control is displayed as part of the course. */
+	bool isVisible(const std::vector<CourseItem>& items, const QString& code) const;
+	
 	void selectAt(const MapCoordF& position);
 	void place();
 	void placeControl(const QString& code, CourseSetting setting);
@@ -123,6 +130,7 @@ private:
 	Mode mode;
 	QString symbol;
 	Hit dragged;
+	bool drag_places_element = false;     ///< The cursor was moved a bit while clicking.
 	MapCoordF drag_offset;                ///< From the cursor to the moved element's position
 	std::vector<MapCoord> new_coords;     ///< The line or area which is being drawn
 };

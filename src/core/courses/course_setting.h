@@ -229,8 +229,9 @@ public:
 	 * Returns the index of the item after which a new control causes the smallest detour.
 	 * 
 	 * If the course has got no finish yet, this is the last item.
+	 * Only legs between the items first and last are considered.
 	 */
-	int bestInsertion(const std::vector<CourseItem>& items, const MapCoordF& position) const;
+	int bestInsertion(const std::vector<CourseItem>& items, const MapCoordF& position, int first, int last) const;
 	
 	/** Returns the codes of controls (without start and finish) which are not part of any course. */
 	QStringList unusedControls() const;

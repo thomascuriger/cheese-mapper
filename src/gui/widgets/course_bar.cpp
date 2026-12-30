@@ -59,6 +59,8 @@ CourseBar::CourseBar(Map& map, const std::vector<QAction*>& tool_actions, QActio
 	tabs->setExpanding(false);
 	tabs->setDrawBase(false);
 	tabs->setUsesScrollButtons(true);
+	// Taking the focus finishes editing in the control description window.
+	tabs->setFocusPolicy(Qt::ClickFocus);
 	tabs->setContextMenuPolicy(Qt::CustomContextMenu);
 	auto* add_button = new QToolButton();
 	add_button->setDefaultAction(add_course_action);
@@ -117,6 +119,7 @@ void CourseBar::selectCourse(int index)
 {
 	if (updating || index < 0)
 		return;
+	tabs->clearFocus();
 	auto view = map.courseView();
 	if (view.course == index - 1 && view.visible)
 		return;

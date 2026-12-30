@@ -24,6 +24,7 @@
 
 #include <Qt>
 #include <QtGlobal>
+#include <QAbstractItemDelegate>
 #include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
@@ -156,6 +157,7 @@ CourseWidget::CourseWidget(Map& map, const std::vector<QAction*>& control_action
 	layout->addLayout(bottom_layout);
 	
 	connect(table, &QTableWidget::cellClicked, this, &CourseWidget::cellClicked);
+	connect(table->itemDelegate(), &QAbstractItemDelegate::closeEditor, this, [this]() { QTimer::singleShot(0, this, &CourseWidget::update); });
 	connect(table, &QTableWidget::cellChanged, this, &CourseWidget::cellChanged);
 	connect(table, &QWidget::customContextMenuRequested, this, &CourseWidget::showContextMenu);
 	connect(sequence_edit, &QLineEdit::editingFinished, this, &CourseWidget::changeSequence);
@@ -489,7 +491,10 @@ void CourseWidget::cellClicked(int row, int column)
 		if (column < 2 || std::size_t(row) >= rows.size() || rows[std::size_t(row)].code != data.code)
 			return;
 	}
-	if (table->columnSpan(row, column) == num_columns)
+	auto const* control = map.courseSetting().findControl(data.code);
+	if (!control)
+		return;
+	if (control->type == CourseControl::Finish && column != 1)
 		showSymbols(row, 2);  // The type of route to the finish
 	else if (column == 1)
 		table->editItem(table->item(row, column));
@@ -517,7 +522,11 @@ void CourseWidget::cellChanged(int row, int column)
 	case Row::Name:
 		if (column == 0)
 		{
-			setting.renameCourse(std::size_t(course), text);
+			if (!setting.renameCourse(std::size_t(course), text))
+			{
+				QTimer::singleShot(0, this, &CourseWidget::update);
+				return;
+			}
 		}
 		else
 		{
@@ -526,7 +535,12 @@ void CourseWidget::cellChanged(int row, int column)
 		}
 		break;
 	case Row::Control:
-		setting.renameControl(data.code, text);
+		if (!setting.renameControl(data.code, text))
+		{
+			// The code is invalid or in use.
+			QTimer::singleShot(0, this, &CourseWidget::update);
+			return;
+		}
 		break;
 	}
 	// The table must not be changed while the editor is active.

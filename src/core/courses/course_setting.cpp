@@ -583,18 +583,22 @@ void CourseSetting::setExchange(std::size_t index, int position, bool exchange)
 }
 
 
-int CourseSetting::bestInsertion(const std::vector<CourseItem>& items, const MapCoordF& position) const
+int CourseSetting::bestInsertion(const std::vector<CourseItem>& items, const MapCoordF& position, int first, int last) const
 {
-	auto const* last = items.empty() ? nullptr : findControl(items.back().code);
-	if (!last || last->type != CourseControl::Finish)
-		return int(items.size()) - 1;
+	last = std::min(last, int(items.size()) - 1);
+	first = std::max(first, 0);
+	if (last <= first)
+		return last;
+	auto const* last_control = findControl(items.back().code);
+	if (last + 1 == int(items.size()) && (!last_control || last_control->type != CourseControl::Finish))
+		return last;
 	
-	auto best = int(items.size()) - 2;
+	auto best = last - 1;
 	auto best_detour = std::numeric_limits<double>::max();
-	for (std::size_t i = 1; i < items.size(); ++i)
+	for (int i = first + 1; i <= last; ++i)
 	{
-		auto const* from = findControl(items[i - 1].code);
-		auto const* to = findControl(items[i].code);
+		auto const* from = findControl(items[std::size_t(i) - 1].code);
+		auto const* to = findControl(items[std::size_t(i)].code);
 		if (!from || !to)
 			continue;
 		auto const from_position = MapCoordF(from->position);
@@ -602,7 +606,7 @@ int CourseSetting::bestInsertion(const std::vector<CourseItem>& items, const Map
 		auto const detour = from_position.distanceTo(position) + position.distanceTo(to_position) - from_position.distanceTo(to_position);
 		if (detour < best_detour)
 		{
-			best = int(i) - 1;
+			best = i - 1;
 			best_detour = detour;
 		}
 	}
@@ -661,8 +665,17 @@ void CourseSetting::duplicateCourse(std::size_t index)
 	if (index >= courses.size())
 		return;
 	auto course = courses[index];
+	auto const original_name = course.name;
 	course.name = uniqueCourseName(course.name);
 	courses.insert(begin(courses) + std::ptrdiff_t(index) + 1, course);
+	for (std::size_t i = 0, count = specials.size(); i < count; ++i)
+	{
+		if (specials[i].course != original_name)
+			continue;
+		auto special = specials[i];
+		special.course = course.name;
+		specials.push_back(special);
+	}
 }
 
 

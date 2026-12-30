@@ -9286,6 +9286,869 @@ A lila vonal pontonként a rajttól a célig halad. Ez az egyszerű megközelít
     </message>
 </context>
 <context>
+    <name>ISInOM 2027</name>
+    <message>
+        <source>Purple for course layout</source>
+        <comment>Color 0</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black for control description</source>
+        <comment>Color 1</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>White for course layout</source>
+        <comment>Color 2</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black - permanent walls</source>
+        <comment>Color 3</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Upper purple for course planning</source>
+        <comment>Color 4</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark purple for indoor funnel tapes</source>
+        <comment>Color 5</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Orange for directions</source>
+        <comment>Color 6</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>White for course planning</source>
+        <comment>Color 7</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Purple 50%</source>
+        <comment>Color 8</comment>
+        <translation>Lila 50%</translation>
+    </message>
+    <message>
+        <source>Indoor Temporary black 50%</source>
+        <comment>Color 9</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <comment>Color 10</comment>
+        <translation>Fekete</translation>
+    </message>
+    <message>
+        <source>Non-runnable area</source>
+        <comment>Color 11</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Green - point symbols</source>
+        <comment>Color 12</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>White - point masks and escalator arrows</source>
+        <comment>Color 13</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lower purple for course planning</source>
+        <comment>Color 14</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark green - map flip point</source>
+        <comment>Color 15</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <comment>Color 16</comment>
+        <translation>Kék</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <comment>Color 17</comment>
+        <translation>Barna</translation>
+    </message>
+    <message>
+        <source>Blue 70%</source>
+        <comment>Color 18</comment>
+        <translation>Kék 70%</translation>
+    </message>
+    <message>
+        <source>Blue 30%</source>
+        <comment>Color 19</comment>
+        <translation>Kék 30%</translation>
+    </message>
+    <message>
+        <source>White - two-level structure</source>
+        <comment>Color 20</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Middle red for indoor Stairway up</source>
+        <comment>Color 21</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark red for indoor Escalator up</source>
+        <comment>Color 22</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light red for indoor Ramp up</source>
+        <comment>Color 23</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Middle blue for indoor Stairway down</source>
+        <comment>Color 24</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dark blue for indoor Escalator down</source>
+        <comment>Color 25</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light blue for indoor Ramp down</source>
+        <comment>Color 26</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brown 30% - ramp within floor</source>
+        <comment>Color 27</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Black 50%</source>
+        <comment>Color 28</comment>
+        <translation>Fekete 50%</translation>
+    </message>
+    <message>
+        <source>Black 20%</source>
+        <comment>Color 29</comment>
+        <translation>Fekete 20%</translation>
+    </message>
+    <message>
+        <source>Yellow for indoor lift</source>
+        <comment>Color 30</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brown 50% - two-level structure</source>
+        <comment>Color 31</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Olive green</source>
+        <comment>Color 32</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Green for couch/sofa</source>
+        <comment>Color 33</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light green for table</source>
+        <comment>Color 34</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>White for runnable area</source>
+        <comment>Color 35</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prozess Black</source>
+        <comment>Color 36</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PMS299_Blue</source>
+        <comment>Color 37</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PMS471_Brown</source>
+        <comment>Color 38</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PMS361_Green</source>
+        <comment>Color 39</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PMS136_Yellow</source>
+        <comment>Color 40</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <comment>Color 41</comment>
+        <translation>Lila</translation>
+    </message>
+    <message>
+        <source>PMS428_Grey</source>
+        <comment>Color 42</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building</source>
+        <comment>Name of symbol 521</comment>
+        <translation>Épület</translation>
+    </message>
+    <message>
+        <source>Temporary building body</source>
+        <comment>Name of symbol 1101</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outer wall</source>
+        <comment>Name of symbol 1102</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check door gap OUTER WALL</source>
+        <comment>Name of symbol 1102.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inner wall</source>
+        <comment>Name of symbol 1103</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inner wall for very small rooms</source>
+        <comment>Name of symbol 1103.200</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Temporary hidden inner wall (will not show through 1101)</source>
+        <comment>Name of symbol 1103.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Temp. hidden wall for small rooms (will not show through 1101)</source>
+        <comment>Name of symbol 1103.300</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check door gap INNER WALL</source>
+        <comment>Name of symbol 1103.400</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Passable fence or railing</source>
+        <comment>Name of symbol 516</comment>
+        <translation>Áthatolható kerítés, korlát</translation>
+    </message>
+    <message>
+        <source>Uncrossable fence or railing</source>
+        <comment>Name of symbol 518</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic closing door (line)</source>
+        <comment>Name of symbol 1104</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Minimum Automatic closing door (point)</source>
+        <comment>Name of symbol 1104.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Partition wall</source>
+        <comment>Name of symbol 1105</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Curtain or flexible wall</source>
+        <comment>Name of symbol 1106</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Small pillar</source>
+        <comment>Name of symbol 1107</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Large pillar</source>
+        <comment>Name of symbol 1108</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Square pillar</source>
+        <comment>Name of symbol 1109</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area that shall not be entered (area &amp; outline)</source>
+        <comment>Name of symbol 520</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area that shall not be entered (area)</source>
+        <comment>Name of symbol 520.1</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area that shall not be entered (outline)</source>
+        <comment>Name of symbol 520.200</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building outline of floor below</source>
+        <comment>Name of symbol 1110</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building outline of floor above</source>
+        <comment>Name of symbol 1111</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Step</source>
+        <comment>Name of symbol 1201</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Slope line</source>
+        <comment>Name of symbol 1201.100</comment>
+        <translation>Eséstüske</translation>
+    </message>
+    <message>
+        <source>Stage edge or steep stairway</source>
+        <comment>Name of symbol 1202</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Runnable area</source>
+        <comment>Name of symbol 1203</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outdoor passage outline</source>
+        <comment>Name of symbol 1204</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Outdoor passage outline incl out-of-bounds</source>
+        <comment>Name of symbol 1204.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stairs not leading to another floor</source>
+        <comment>Name of symbol 1205</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stairway leading to next floor up</source>
+        <comment>Name of symbol 1206</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stairway leading to next floor down</source>
+        <comment>Name of symbol 1207</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>White gap between up/down stairs/escalator/ramp</source>
+        <comment>Name of symbol 1207.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spiral stairway leading to next floor up</source>
+        <comment>Name of symbol 1208</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spiral stairway leading to next floor down</source>
+        <comment>Name of symbol 1209</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spiral stairway leading to next floor up and down</source>
+        <comment>Name of symbol 1210</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spiral stairway leading to next floor down and up</source>
+        <comment>Name of symbol 1211</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Escalator to next floor up (despites of rolling direction)</source>
+        <comment>Name of symbol 1214</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Escalator to next floor down (despites of rolling direction)</source>
+        <comment>Name of symbol 1215</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Escalator moving direction arrow if other than physical direction</source>
+        <comment>Name of symbol 1216</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lift</source>
+        <comment>Name of symbol 1217</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ramp</source>
+        <comment>Name of symbol 1218</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ramp to next floor up</source>
+        <comment>Name of symbol 1219</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ramp to next floor down</source>
+        <comment>Name of symbol 1220</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stairway identity letter with WHITE framing</source>
+        <comment>Name of symbol 1221</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bridge or underpass entrance</source>
+        <comment>Name of symbol 512.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bridge or underpass entrance, single triangle</source>
+        <comment>Name of symbol 512.101</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Underpass or tunnel / back of stairs</source>
+        <comment>Name of symbol 512.200</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area runnable at lower level</source>
+        <comment>Name of symbol 512.300</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Out-of-bounds area</source>
+        <comment>Name of symbol 1222</comment>
+        <translation>Tiltott terület</translation>
+    </message>
+    <message>
+        <source>Distinct floor marking</source>
+        <comment>Name of symbol 1223</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncrossable body of water (area &amp; outline)</source>
+        <comment>Name of symbol 301</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncrossable body of water (area)</source>
+        <comment>Name of symbol 301.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncrossable body of water (outline)</source>
+        <comment>Name of symbol 301.200</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shallow body of water (area &amp; outline)</source>
+        <comment>Name of symbol 302</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shallow body of water (area)</source>
+        <comment>Name of symbol 302.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shallow body of water (outline)</source>
+        <comment>Name of symbol 302.400</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toilet or urinal</source>
+        <comment>Name of symbol 1302</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Shower</source>
+        <comment>Name of symbol 1303</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sink</source>
+        <comment>Name of symbol 1304</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prominent water feature</source>
+        <comment>Name of symbol 1305</comment>
+        <translation>Különleges vízrajzi tereptárgy</translation>
+    </message>
+    <message>
+        <source>Table or bench</source>
+        <comment>Name of symbol 1401</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Table or bench incl. outline</source>
+        <comment>Name of symbol 1401.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined single table or bench - MINIMUM SIZE</source>
+        <comment>Name of symbol 1401.101</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined double table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.102</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined triple table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.103</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 4-in-a-row table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.104</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 4-in-cluster table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.144</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 5-in-cluster table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.151</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 5-in-cluster table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.152</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 5-in-cluster table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.153</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined 6-in-cluster table or bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.156</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined small circular table/bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.110</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined large circular table/bench - optional helper symbol</source>
+        <comment>Name of symbol 1401.111</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cupboard or tall shelf</source>
+        <comment>Name of symbol 1402</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cupboard or shelf incl. outline</source>
+        <comment>Name of symbol 1402.1</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined small square shelf/cupboard</source>
+        <comment>Name of symbol 1402.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined large square shelf/cupboard - optional helper symbol</source>
+        <comment>Name of symbol 1402.101</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined double shelf/cupboard - optional helper symbol</source>
+        <comment>Name of symbol 1402.102</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined triple shelf/cupboard - optional helper symbol</source>
+        <comment>Name of symbol 1402.103</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined quadruple shelf/cupboard - optional helper symbol</source>
+        <comment>Name of symbol 1402.104</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couch / sofa</source>
+        <comment>Name of symbol 1403</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couch / sofa incl. outline</source>
+        <comment>Name of symbol 1403.1</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined small square couch/sofa</source>
+        <comment>Name of symbol 1403.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined large square - optional helper symbol</source>
+        <comment>Name of symbol 1403.101</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined double couch/sofa - optional helper symbol</source>
+        <comment>Name of symbol 1403.102</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined triple couch/sofa - optional helper symbol</source>
+        <comment>Name of symbol 1403.103</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pre-defined quadruple couch/sofa - optional helper symbol</source>
+        <comment>Name of symbol 1403.104</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Furniture outline</source>
+        <comment>Name of symbol 1404</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area with obstacles</source>
+        <comment>Name of symbol 1407</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Area with dense obstacles</source>
+        <comment>Name of symbol 1408</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sculpture or small monument</source>
+        <comment>Name of symbol 526</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prominent feature - ring</source>
+        <comment>Name of symbol 530</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Prominent feature – cross</source>
+        <comment>Name of symbol 531</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Large tree or plant</source>
+        <comment>Name of symbol 417</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tree or plant</source>
+        <comment>Name of symbol 418</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <comment>Name of symbol 701</comment>
+        <translation>Rajt</translation>
+    </message>
+    <message>
+        <source>Map issue point</source>
+        <comment>Name of symbol 702</comment>
+        <translation>Térképfelvétel helye</translation>
+    </message>
+    <message>
+        <source>Control point</source>
+        <comment>Name of symbol 703</comment>
+        <translation>Ellenőrzőpont</translation>
+    </message>
+    <message>
+        <source>Alternate control point</source>
+        <comment>Name of symbol 1703</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Control number</source>
+        <comment>Name of symbol 704</comment>
+        <translation>Ellenőrzőpont sorszáma</translation>
+    </message>
+    <message>
+        <source>Course line</source>
+        <comment>Name of symbol 705</comment>
+        <translation>Összekötő vonal</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <comment>Name of symbol 706</comment>
+        <translation>Cél</translation>
+    </message>
+    <message>
+        <source>Marked route</source>
+        <comment>Name of symbol 707</comment>
+        <translation>Jelzett útvonal</translation>
+    </message>
+    <message>
+        <source>Out-of-bounds boundary</source>
+        <comment>Name of symbol 708</comment>
+        <translation>Tiltott határ</translation>
+    </message>
+    <message>
+        <source>Forbidden area</source>
+        <comment>Name of symbol 709</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forbidden area incl. bounding outline</source>
+        <comment>Name of symbol 709.300</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Out-of-bounds area boundary</source>
+        <comment>Name of symbol 709.400</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Temporary construction or closed area (Area &amp; Line)</source>
+        <comment>Name of symbol 714</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Temporary construction or closed area (Line)</source>
+        <comment>Name of symbol 714.1</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continuing point after map exchange</source>
+        <comment>Name of symbol 715</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One-way passage - one large arrow</source>
+        <comment>Name of symbol 1771.100</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One-way passage (line of arrows)</source>
+        <comment>Name of symbol 1771.200</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Point symbol for One-way passage</source>
+        <comment>Name of symbol 1771.300</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compulsory crossing</source>
+        <comment>Name of symbol 1772</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compulsory diagonal switch</source>
+        <comment>Name of symbol 1773</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compulsory diagonal one-way switch</source>
+        <comment>Name of symbol 1774</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncrossable border (funnel tapes)</source>
+        <comment>Name of symbol 1775</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <comment>Name of symbol 1781</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Floor designator</source>
+        <comment>Name of symbol 1782</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building designator</source>
+        <comment>Name of symbol 1783</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Floor level separation line on map print</source>
+        <comment>Name of symbol 1784</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Thin level separation line on map print</source>
+        <comment>Name of symbol 1785</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Map name</source>
+        <comment>Name of symbol 900.13</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Map flip point</source>
+        <comment>Name of symbol 1720</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discontinued area symbol</source>
+        <comment>Name of symbol 1900</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discontinued point symbol</source>
+        <comment>Name of symbol 1901</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discontinued line symbol</source>
+        <comment>Name of symbol 1902</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discontinued text symbol</source>
+        <comment>Name of symbol 1903</comment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ISSOM</name>
     <message>
         <source>Purple</source>

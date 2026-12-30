@@ -33,6 +33,7 @@ ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 - Check `git status` **before** and after running the full suite.
 - Clean up only what the test run changed. If any of those files were already modified before, they are the user's work: do not `git restore` them.
 - With `core.autocrlf=true`, many of these files show as modified through line endings only. `git diff --stat` shows the real changes.
+- `symbol_set_t` rewrites `world-file.xmap` while `template_t` may be reading it, so `template_t` can fail in a parallel run after a fresh checkout. Rerun it before looking for a bug.
 - Never include these files in a commit unless symbol sets are what the task is about. In that case edit `symbol sets/src/*.xmap` and let the test generate the `.omap` files.
 
 ## Layout

@@ -29,6 +29,8 @@ set(Mapper_SYMBOL_SETS
   
   "4000/ISSprOM 2019_4000.omap"
   
+  "700/ISInOM 2027_700.omap"
+  
   5000/ISMTBOM_5000.omap
   7500/ISMTBOM_7500.omap
   10000/ISMTBOM_10000.omap

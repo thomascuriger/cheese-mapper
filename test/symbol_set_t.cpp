@@ -783,6 +783,8 @@ void SymbolSetTool::processSymbolSet_data()
 	
 	QTest::newRow("ISSprOM 2019 1:4000") << QString::fromLatin1("ISSprOM 2019") <<  4000u <<  4000u;
 	
+	QTest::newRow("ISInOM 2027 1:700") << QString::fromLatin1("ISInOM 2027") << 700u << 700u;
+	
 	QTest::newRow("ISSOM translation-only") << QString::fromLatin1("ISSOM") <<  5000u <<  5000u;
 	
 	QTest::newRow("ISMTBOM 1:20000") << QString::fromLatin1("ISMTBOM") << 15000u << 20000u;
@@ -831,10 +833,12 @@ void SymbolSetTool::processSymbolSet()
 	
 	map.resetPrinterConfig();
 	map.undoManager().clear();
+	// ISInOM comes with official CMYK values which differ from its spot color mix.
+	auto const keep_cmyk = name == QLatin1String("ISInOM 2027");
 	for (int i = 0; i < map.getNumColors(); ++i)
 	{
 		auto color = map.getMapColor(i);
-		if (color->getSpotColorMethod() == MapColor::CustomColor)
+		if (color->getSpotColorMethod() == MapColor::CustomColor && !keep_cmyk)
 		{
 			color->setCmykFromSpotColors();
 			color->setRgbFromSpotColors();

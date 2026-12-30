@@ -74,6 +74,13 @@ jobs:
           -DANDROID_SDK_BUILD_TOOLS_REVISION=34
           -DANDROID_SDK_PLATFORM=android-28
           -DCMAKE_SYSTEM_VERSION=24
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-arm64-android
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30
 
   arm64-macos:
     if: ${{ contains('^arm64-macos$', inputs.target_pattern) }}
@@ -94,6 +101,13 @@ jobs:
         restore_export: ${{ inputs.restore_export }}
         cmake_args: >-
           -DMapper_SYSTEM_NAME=macOS-arm64
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-arm64-macos
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30
 
   x64-android:
     if: ${{ contains('^x64-android$', inputs.target_pattern) }}
@@ -123,6 +137,13 @@ jobs:
           -DANDROID_SDK_BUILD_TOOLS_REVISION=34
           -DANDROID_SDK_PLATFORM=android-28
           -DCMAKE_SYSTEM_VERSION=24
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-x64-android
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30
 
   x64-linux-debug:
     if: ${{ contains('^x64-linux-debug$', inputs.target_pattern) }}
@@ -143,6 +164,13 @@ jobs:
         restore_export: ${{ inputs.restore_export }}
         cmake_args: >-
           -DCMAKE_BUILD_TYPE=Debug
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-x64-linux-debug
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30
 
   x64-macos:
     if: ${{ contains('^x64-macos$', inputs.target_pattern) }}
@@ -163,6 +191,13 @@ jobs:
         restore_export: ${{ inputs.restore_export }}
         cmake_args: >-
           -DMapper_SYSTEM_NAME=macOS-x64
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-x64-macos
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30
 
   x64-windows:
     if: ${{ contains('^x64-windows$', inputs.target_pattern) }}
@@ -185,3 +220,10 @@ jobs:
           -DVCPKG_CRT_LINKAGE=dynamic
           -DCMAKE_C_COMPILER=cl
           -DCMAKE_CXX_COMPILER=cl
+    - name: Upload package
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: Cheese-Mapper-x64-windows
+        path: build/OpenOrienteering-Mapper-*
+        if-no-files-found: error
+        retention-days: 30

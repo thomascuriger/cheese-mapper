@@ -10,7 +10,7 @@ nav_order: 0.3
 Android organizes storage and permissions different than PCs.
 Especially on SD cards, write access for apps is restricted.
 
-You can choose the following locations for storing data which you want to edit and to display in OpenOrienteering Mapper:
+You can choose the following locations for storing data which you want to edit and to display in Cheese Mapper:
 
  - Folder "OOMapper" at the top level of the primary storage volume. On most devices, the primary storage volume is a part of the built-in storage.
   Files in this area are stored permanently, until you decide to remove them.
@@ -21,7 +21,7 @@ You can choose the following locations for storing data which you want to edit a
   However, you need to be aware of the fact that these folders are removed by Android when you uninstall the Mapper app.
   So please carefully save your changes to a PC.
 
-OpenOrienteering Mapper for Android will create these folders when they are missing, and scan them for map files. It will display warnings when you open maps from the non-permanent app-specific folders or from read-only locations. (Top-level "OOMapper" folders on secondary storage volumes are scanned, but cannot be written to.)
+Cheese Mapper for Android will create these folders when they are missing, and scan them for map files. It will display warnings when you open maps from the non-permanent app-specific folders or from read-only locations. (Top-level "OOMapper" folders on secondary storage volumes are scanned, but cannot be written to.)
 
 
 ## File transfer

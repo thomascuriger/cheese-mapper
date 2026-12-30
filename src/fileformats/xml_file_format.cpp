@@ -92,7 +92,7 @@ QString mapperNamespace()
 XMLFileFormat::XMLFileFormat()
  : FileFormat(MapFile,
               "XML",
-              ::OpenOrienteering::ImportExport::tr("OpenOrienteering Mapper"),
+              ::OpenOrienteering::ImportExport::tr("Cheese Mapper"),
               QString::fromLatin1("omap"),
               Feature::FileOpen | Feature::FileImport |
               Feature::FileSave | Feature::FileSaveAs )

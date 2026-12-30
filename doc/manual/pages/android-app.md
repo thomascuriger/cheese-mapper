@@ -16,7 +16,7 @@ has_children: true
 
 ## Preliminary remarks
 
-The Android version of OpenOrienteering Mapper is not as self-descriptive as
+The Android version of Cheese Mapper is not as self-descriptive as
 the desktop version, so please read this first for important instructions.
 
 [Device requirements and recommendations](android-requirements.md){: .subpage}

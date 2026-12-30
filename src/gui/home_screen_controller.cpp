@@ -20,6 +20,8 @@
 
 #include "home_screen_controller.h"
 
+#include <mapper_config.h> // APP_NAME
+
 #include <QFile>
 #include <QStatusBar>
 
@@ -146,7 +148,9 @@ void HomeScreenController::goToTip(int index)
 	{
 		// Some error may have occurred during reading the tips file.
 		// Display a welcome text.
-		widget->setTipOfTheDay(QString::fromLatin1("<h2>%1</h2>").arg(tr("Welcome to OpenOrienteering Mapper!")));
+		// The translations contain the name of the original project.
+		auto const welcome = tr("Welcome to OpenOrienteering Mapper!").replace(QLatin1String("OpenOrienteering Mapper"), APP_NAME);
+		widget->setTipOfTheDay(QString::fromLatin1("<h2>%1</h2>").arg(welcome));
 	}
 	else
 	{

@@ -11,7 +11,7 @@ nav_order: 0.02
 ## The Desktop User Interface
 
 On computers running Windows, macOS or Linux, the default appearance
-of OpenOrienteering Mapper is the "Desktop User Interface".
+of Cheese Mapper is the "Desktop User Interface".
 
 ### The Home Screen
 

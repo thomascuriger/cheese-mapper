@@ -33,7 +33,7 @@ FunctionEnd
 
 Function installAssociations
   ; The application
-  WriteRegStr HKLM "Software\Classes\OpenOrienteering.Map" "" "OpenOrienteering Map"
+  WriteRegStr HKLM "Software\Classes\OpenOrienteering.Map" "" "Cheese Mapper Map"
   WriteRegStr HKLM "Software\Classes\OpenOrienteering.Map\DefaultIcon" "" "$INSTDIR\Mapper.exe"
   
   ReadRegStr $R0 HKLM "Software\Classes\OpenOrienteering.Map\shell\open\command" ""

@@ -1,9 +1,13 @@
 # Changelog
 
-Changes of CheeseMapper compared with the upstream project, OpenOrienteering Mapper.
+Changes of Cheese Mapper compared with the upstream project, OpenOrienteering Mapper.
 The newest changes are at the top. Planned features are in [`TODO.md`](TODO.md).
 
 ## Unreleased
+
+### Changed
+
+- The program is called **Cheese Mapper**. Settings and maps of OpenOrienteering Mapper continue to work.
 
 ### Added
 

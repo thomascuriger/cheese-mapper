@@ -48,7 +48,7 @@ Shows the file dialog for choosing a file name and file format to save the curre
 
 Permits the import of maps or data in other formats.
 The following formats are supported:
-OpenOrienteering Mapper (.omap, .xmap),
+Cheese Mapper (.omap, .xmap),
 OCD version 8 .. 12, 2018 (.ocd),
 geospatial vector data (formats supported by [GDAL](gdal.md)).
 

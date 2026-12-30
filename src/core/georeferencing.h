@@ -304,7 +304,7 @@ public:
 	 * Sets the magnetic declination (in degrees).
 	 * 
 	 * Magnetic declination is the angle between magnetic north and true north.
-	 * In the context of OpenOrienteering Mapper, it is the angle between the 
+	 * In the context of Cheese Mapper, it is the angle between the 
 	 * y axis of map coordinates and the latitude axis of geographic 
 	 * coordinates.
 	 * 
@@ -344,7 +344,7 @@ public:
 	 * Sets the grivation (in degrees).
 	 * 
 	 * Grivation is the angle between magnetic north and grid north. 
-	 * In the context of OpenOrienteering Mapper, it is the angle between the y
+	 * In the context of Cheese Mapper, it is the angle between the y
 	 * axes of map coordinates and projected coordinates.
 	 * 
 	 * This will also affect the declination value and the transformations.

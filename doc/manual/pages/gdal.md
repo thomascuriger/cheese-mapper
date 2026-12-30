@@ -6,7 +6,7 @@ last_modified_date: 24 December 2020
 nav_order: 0.5
 ---
 
-OpenOrienteering Mapper uses the [GDAL library](https://gdal.org)
+Cheese Mapper uses the [GDAL library](https://gdal.org)
 for supporting a broad range of geospatial
 raster data, such as GeoTIFF or JPEG2000 files,
 vector data, such as Shape, OSM, or DXF files,
@@ -33,7 +33,7 @@ Please note that some of the raster formats listed below are not used for
 images but for actual geospatial metrics meant for algorithmic processing.
 
 
-## GDAL drivers offered by OpenOrienteering Mapper
+## GDAL drivers offered by Cheese Mapper
 
 The following list is valid for the official Android, macOS and Windows releases
 as of v0.9.4.

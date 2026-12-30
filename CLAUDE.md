@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-OpenOrienteering Mapper: desktop/Android app for drawing orienteering maps. C++14, Qt 5 Widgets, CMake.
+Cheese Mapper: desktop/Android app for drawing orienteering maps, a renamed copy of OpenOrienteering Mapper. C++14, Qt 5 Widgets, CMake.
 This repo (`thomascuriger/cheese-mapper`) is a copy of the upstream `OpenOrienteering/mapper`. GPLv3.
 
 ## Build, run, test (Windows)
@@ -56,6 +56,7 @@ ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 ## Conventions
 
 - Tabs for indentation; opening brace of functions and blocks on its own line. Match the surrounding file.
+- The visible name is "Cheese Mapper". Keep "OpenOrienteering" in the namespace, copyright notices, settings path, file format and package identifiers.
 - Code lives in `namespace OpenOrienteering`. New files get the GPL header.
 - Includes: own header first, then std/Qt, then project headers as `"core/map.h"` (relative to `src/`).
 - Use `QLatin1String`/`QStringLiteral`; user-visible text goes through `tr()`.

@@ -175,7 +175,7 @@ QString AboutDialog::about()
 	  tr("About %1").arg(APP_NAME), // %0
 	  qApp->applicationDisplayName(),   // %1
 	  QString::fromLatin1(APP_COPYRIGHT),   // %2
-	  tr("A free software for drawing orienteering maps"), // %3
+	  QString(tr("A free software for drawing orienteering maps") + QLatin1String("<br/>") + tr("Based on OpenOrienteering Mapper")), // %3
 	  QString::fromLatin1("https://www.openorienteering.org/apps/mapper/"), // %4
 	  tr("This program is free software: you can redistribute it "
 	     "and/or modify it under the terms of the "

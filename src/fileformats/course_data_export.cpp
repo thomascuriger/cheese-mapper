@@ -107,7 +107,7 @@ bool CourseDataExport::writeIofXml(QIODevice& device) const
 	{
 		XmlElementWriter course_data(xml, QLatin1String("CourseData"));
 		course_data.writeAttribute(QLatin1String("iofVersion"), QLatin1String("3.0"));
-		course_data.writeAttribute(QLatin1String("creator"), QLatin1String("OpenOrienteering Mapper " APP_VERSION));
+		course_data.writeAttribute(QLatin1String("creator"), QLatin1String("Cheese Mapper " APP_VERSION));
 		course_data.writeAttribute(QLatin1String("createTime"), QDateTime::currentDateTime().toString(Qt::ISODate));
 		{
 			XmlElementWriter event(xml, QLatin1String("Event"));

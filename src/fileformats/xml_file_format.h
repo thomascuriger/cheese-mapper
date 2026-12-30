@@ -81,7 +81,7 @@ public:
 
 /**
   
-\page file_format OpenOrienteering Mapper XML File Format Documentation
+\page file_format Cheese Mapper XML File Format Documentation
 
 \date 2018-10-01
 \author Kai Pastor

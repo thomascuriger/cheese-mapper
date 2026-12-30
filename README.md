@@ -1,10 +1,13 @@
-# OpenOrienteering Mapper
+# Cheese Mapper
 
 ![Mapper Screenshot](https://www.openorienteering.org/mapper-manual/pages/images/main_window.png)
 
-OpenOrienteering Mapper is an orienteering mapmaking program and provides
+Cheese Mapper is an orienteering mapmaking program and provides
 a free and open source alternative to existing commercial software.
-OpenOrienteering Mapper runs on Android, Windows, macOS and Linux.
+It is based on [OpenOrienteering Mapper](https://github.com/OpenOrienteering/mapper);
+see [`CHANGELOG.md`](CHANGELOG.md) for the differences. The links below lead to the original project.
+
+Cheese Mapper runs on Android, Windows, macOS and Linux.
 
  - [Mapper Homepage](https://www.openorienteering.org/apps/mapper/)
  - [Manual](https://www.openorienteering.org/mapper-manual/)

@@ -88,12 +88,12 @@ endif()
 
 # cf. http://www.cmake.org/cmake/help/cmake-2-8-docs.html#module:CPack
 # cf. http://www.cmake.org/Wiki/CMake:CPackPackageGenerators
-set(CPACK_PACKAGE_NAME "OpenOrienteering ${CMAKE_PROJECT_NAME}")
+set(CPACK_PACKAGE_NAME "Cheese ${CMAKE_PROJECT_NAME}")
 set(CPACK_PACKAGE_VENDOR "OpenOrienteering")
 set(CPACK_PACKAGE_VERSION_MAJOR ${Mapper_VERSION_MAJOR})
 set(CPACK_PACKAGE_VERSION_MINOR ${Mapper_VERSION_MINOR})
 set(CPACK_PACKAGE_VERSION_PATCH ${Mapper_VERSION_PATCH})
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Map drawing program from OpenOrienteering")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Map drawing program, based on OpenOrienteering Mapper")
 if(NOT CMAKE_SIZEOF_VOID_P AND MINGW)
 	set(_env_lang $ENV{LANG})
 	set(ENV{LANG} C)
@@ -182,8 +182,8 @@ elseif(APPLE)
 	  MACOSX_BUNDLE_INFO_STRING          "${CPACK_PACKAGE_DESCRIPTION_SUMMARY}"
 	  MACOSX_BUNDLE_ICON_FILE            "Mapper.icns"
 	  MACOSX_BUNDLE_GUI_IDENTIFIER       "org.openorienteering.${CMAKE_PROJECT_NAME}"
-	  MACOSX_BUNDLE_LONG_VERSION_STRING  "${CMAKE_PROJECT_NAME} ${Mapper_VERSION_DISPLAY} for macOS"
-	  MACOSX_BUNDLE_BUNDLE_NAME          "${CMAKE_PROJECT_NAME}" # less than 16 characters long
+	  MACOSX_BUNDLE_LONG_VERSION_STRING  "Cheese ${CMAKE_PROJECT_NAME} ${Mapper_VERSION_DISPLAY} for macOS"
+	  MACOSX_BUNDLE_BUNDLE_NAME          "Cheese ${CMAKE_PROJECT_NAME}" # less than 16 characters long
 	  MACOSX_BUNDLE_SHORT_VERSION_STRING "${Mapper_VERSION_MAJOR}.${Mapper_VERSION_MINOR}.${Mapper_VERSION_PATCH}"
 	  MACOSX_BUNDLE_BUNDLE_VERSION       "${Mapper_VERSION_MAJOR}.${Mapper_VERSION_MINOR}.${Mapper_VERSION_PATCH}"
 	  MACOSX_BUNDLE_COPYRIGHT            "${Mapper_COPYRIGHT}"

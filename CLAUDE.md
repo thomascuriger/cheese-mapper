@@ -46,6 +46,8 @@ ctest --test-dir build-debug -R '^grid_t$' --output-on-failure
 - `src/undo`, `src/sensors` (GPS, compass), `src/util`, `src/android`
 - `test/`: one Qt Test executable per `*_t.cpp`, registered in `test/CMakeLists.txt`
 - `3rd-party/`: vendored code, leave alone
+- `doc/feature-inventory.md`: existing features with their code location, and missing features compared with OCAD.
+  Read it before planning a feature; update it when a feature is added or removed.
 
 ## Conventions
 

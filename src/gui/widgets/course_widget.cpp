@@ -21,33 +21,37 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <iterator>
 
 #include <Qt>
 #include <QtGlobal>
-#include <QAbstractItemModel>
 #include <QAbstractItemView>
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
+#include <QColor>
 #include <QComboBox>
-#include <QDoubleSpinBox>
+#include <QDesktopWidget>
+#include <QFont>
 #include <QFormLayout>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QIcon>
 #include <QImage>
-#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLatin1Char>
 #include <QLatin1String>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QListWidgetItem>
 #include <QLocale>
 #include <QMenu>
-#include <QModelIndex>
+#include <QPalette>
 #include <QPixmap>
-#include <QSpinBox>
+#include <QPoint>
+#include <QRect>
+#include <QRgb>
+#include <QSignalBlocker>
 #include <QStringList>
-#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTimer>
@@ -56,10 +60,8 @@
 #include <QVariant>
 
 #include "core/courses/course_layer.h"
-#include "core/courses/course_setting.h"
 #include "core/map.h"
 #include "core/symbols/symbol.h"
-#include "gui/util_gui.h"
 
 
 namespace OpenOrienteering {
@@ -67,6 +69,7 @@ namespace OpenOrienteering {
 namespace {
 
 constexpr int icon_size = 28;
+constexpr int num_columns = 8;
 
 /// Returns the name without the mark for the column.
 QString symbolName(const Map& layer, const Symbol& symbol)
@@ -77,141 +80,62 @@ QString symbolName(const Map& layer, const Symbol& symbol)
 	return name;
 }
 
-QIcon symbolIcon(const Map& layer, const Symbol& symbol)
-{
-	return QIcon(QPixmap::fromImage(symbol.createIcon(layer, icon_size, true)));
-}
-
-
-/**
- * Offers the symbols for the columns C to H of the control description.
- */
-class DescriptionDelegate : public QStyledItemDelegate
-{
-public:
-	DescriptionDelegate(Map& map, QObject* parent) : QStyledItemDelegate(parent), map(map) {}
-	
-	QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& /*option*/, const QModelIndex& index) const override
-	{
-		auto* box = new QComboBox(parent);
-		box->setEditable(true);
-		box->setIconSize({icon_size, icon_size});
-		box->addItem(QString{}, QString{});
-		auto& layer = map.courseLayer();
-		for (auto const* symbol : layer.descriptionSymbols(index.column() - 1))
-			box->addItem(symbolIcon(layer.map(), *symbol), symbolName(layer.map(), *symbol), symbol->getNumberAsString());
-		box->view()->setMinimumWidth(250);
-		return box;
-	}
-	
-	void setEditorData(QWidget* editor, const QModelIndex& index) const override
-	{
-		auto* box = static_cast<QComboBox*>(editor);
-		auto const value = index.data(Qt::UserRole).toString();
-		auto const item = box->findData(value);
-		if (item >= 0)
-			box->setCurrentIndex(item);
-		else
-			box->setEditText(value);
-	}
-	
-	void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override
-	{
-		auto* box = static_cast<QComboBox*>(editor);
-		auto const text = box->currentText().trimmed();
-		auto const item = box->findText(text);
-		auto const value = item >= 0 ? box->itemData(item).toString() : text;
-		if (value != index.data(Qt::UserRole).toString())
-			model->setData(index, value, Qt::UserRole);
-	}
-	
-private:
-	Map& map;
-};
-
 }  // namespace
 
 
-CourseWidget::CourseWidget(Map& map, const std::vector<QAction*>& tool_actions, const std::vector<QAction*>& output_actions, QWidget* parent)
+CourseWidget::CourseWidget(Map& map, const std::vector<QAction*>& control_actions, const std::vector<QAction*>& output_actions, QWidget* parent)
 : QWidget(parent)
 , map(map)
+, control_actions(control_actions)
 {
-	event_edit = new QLineEdit();
+	table = new QTableWidget(0, num_columns);
+	table->setHorizontalHeaderLabels({ QString{}, QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D"), QStringLiteral("E"), QStringLiteral("F"), QStringLiteral("G"), QStringLiteral("H") });
+	table->horizontalHeaderItem(0)->setText(QStringLiteral("A"));
+	QStringList const column_tips = {
+	    tr("Control number"), tr("Control code"), tr("Which of any similar feature"), tr("Control feature"), tr("Appearance"),
+	    tr("Dimensions or combinations"), tr("Location of the control flag"), tr("Other information")
+	};
+	for (int i = 0; i < column_tips.size(); ++i)
+		table->horizontalHeaderItem(i)->setToolTip(column_tips[i]);
+	table->setIconSize({icon_size, icon_size});
+	table->verticalHeader()->hide();
+	table->verticalHeader()->setDefaultSectionSize(icon_size + 6);
+	table->horizontalHeader()->setMinimumSectionSize(icon_size + 4);
+	table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	table->setSelectionMode(QAbstractItemView::NoSelection);
+	table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+	table->setContextMenuPolicy(Qt::CustomContextMenu);
+	table->setMinimumWidth(num_columns * (icon_size + 6) + 24);
+	table->setMinimumHeight(5 * icon_size);
+	// Like the printed control description
+	auto palette = table->palette();
+	palette.setColor(QPalette::Base, Qt::white);
+	palette.setColor(QPalette::Text, Qt::black);
+	table->setPalette(palette);
 	
-	course_box = new QComboBox();
-	course_box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-	auto* add_course_button = new QToolButton();
-	add_course_button->setIcon(QIcon(QString::fromLatin1(":/images/plus.png")));
-	add_course_button->setToolTip(tr("Add course"));
-	delete_course_button = new QToolButton();
-	delete_course_button->setIcon(QIcon(QString::fromLatin1(":/images/minus.png")));
-	delete_course_button->setToolTip(tr("Delete course"));
-	auto* course_layout = new QHBoxLayout();
-	course_layout->addWidget(course_box, 1);
-	course_layout->addWidget(add_course_button);
-	course_layout->addWidget(delete_course_button);
+	info_label = new QLabel();
+	info_label->setWordWrap(true);
 	
-	auto* top_layout = new QFormLayout();
-	top_layout->addRow(tr("Event:"), event_edit);
-	top_layout->addRow(tr("Course:"), course_layout);
-	
-	name_edit = new QLineEdit();
 	sequence_edit = new QLineEdit();
 	sequence_edit->setPlaceholderText(QStringLiteral("S1 31 32 33 F1"));
 	sequence_edit->setToolTip(tr("<p>The controls, separated by spaces.</p>"
 	                             "<p><b>31 / 32</b>: map exchange or map flip at control 31</p>"
 	                             "<p><b>(32 33 | 34)</b>: fork, each runner takes one of the branches</p>"
 	                             "<p><b>31 [32 33 31 | 34 35 31]</b>: loops, each runner takes all of the loops, in different order</p>"));
-	climb_edit = Util::SpinBox::create(0, 9999, tr("m", "meters"), 5);
+	variation_label = new QLabel(tr("Variation:"));
 	variation_box = new QComboBox();
+	part_label = new QLabel(tr("Map part:"));
 	part_box = new QComboBox();
-	info_label = new QLabel();
-	info_label->setWordWrap(true);
 	
 	course_panel = new QWidget();
 	auto* course_form = new QFormLayout(course_panel);
 	course_form->setContentsMargins(0, 0, 0, 0);
-	course_form->addRow(tr("Name:"), name_edit);
-	course_form->addRow(tr("Controls:"), sequence_edit);
-	course_form->addRow(tr("Climb:"), climb_edit);
-	course_form->addRow(tr("Variation:"), variation_box);
-	course_form->addRow(tr("Map part:"), part_box);
-	course_form->addRow(info_label);
+	course_form->addRow(tr("Order:"), sequence_edit);
+	course_form->addRow(variation_label, variation_box);
+	course_form->addRow(part_label, part_box);
 	
-	auto* tools_layout = new QHBoxLayout();
-	for (auto* action : tool_actions)
-	{
-		auto* button = new QToolButton();
-		button->setDefaultAction(action);
-		button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-		tools_layout->addWidget(button);
-	}
-	tools_layout->addStretch(1);
-	
-	controls_table = new QTableWidget(0, 1 + CourseControl::num_columns);
-	controls_table->setHorizontalHeaderLabels({tr("Code"), QStringLiteral("C"), QStringLiteral("D"), QStringLiteral("E"), QStringLiteral("F"), QStringLiteral("G"), QStringLiteral("H")});
-	QStringList const column_tips = {
-	    tr("Control code"), tr("Which of any similar feature"), tr("Control feature"), tr("Appearance"),
-	    tr("Dimensions or combinations"), tr("Location of the control flag"), tr("Other information")
-	};
-	for (int i = 0; i < column_tips.size(); ++i)
-		controls_table->horizontalHeaderItem(i)->setToolTip(column_tips[i]);
-	controls_table->setIconSize({icon_size, icon_size});
-	controls_table->setMinimumHeight(5 * icon_size);
-	controls_table->verticalHeader()->hide();
-	controls_table->verticalHeader()->setDefaultSectionSize(icon_size + 6);
-	controls_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-	controls_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-	controls_table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
-	auto* delegate = new DescriptionDelegate(map, this);
-	for (int i = 1; i <= CourseControl::num_columns; ++i)
-		controls_table->setItemDelegateForColumn(i, delegate);
-	
-	auto* delete_controls_button = new QToolButton();
-	delete_controls_button->setText(tr("Delete selected controls"));
 	visible_check = new QCheckBox(tr("Show courses"));
-	description_check = new QCheckBox(tr("Show control description"));
-	symbol_scale_edit = Util::SpinBox::create(0, 25.0, 400.0, tr("%"), 5.0);
+	description_check = new QCheckBox(tr("Description on the map"));
 	auto* output_button = new QToolButton();
 	output_button->setText(tr("Output"));
 	output_button->setPopupMode(QToolButton::InstantPopup);
@@ -219,37 +143,26 @@ CourseWidget::CourseWidget(Map& map, const std::vector<QAction*>& tool_actions, 
 	for (auto* action : output_actions)
 		output_menu->addAction(action);
 	output_button->setMenu(output_menu);
-	
 	auto* bottom_layout = new QHBoxLayout();
-	bottom_layout->addWidget(delete_controls_button);
+	bottom_layout->addWidget(visible_check);
+	bottom_layout->addWidget(description_check);
 	bottom_layout->addStretch(1);
 	bottom_layout->addWidget(output_button);
-	auto* view_layout = new QFormLayout();
-	view_layout->addRow(visible_check, description_check);
-	view_layout->addRow(tr("Size of course symbols:"), symbol_scale_edit);
 	
 	auto* layout = new QVBoxLayout(this);
-	layout->addLayout(top_layout);
+	layout->addWidget(table, 1);
+	layout->addWidget(info_label);
 	layout->addWidget(course_panel);
-	layout->addLayout(tools_layout);
-	layout->addWidget(controls_table, 1);
 	layout->addLayout(bottom_layout);
-	layout->addLayout(view_layout);
 	
-	connect(event_edit, &QLineEdit::editingFinished, this, &CourseWidget::changeEventName);
-	connect(add_course_button, &QToolButton::clicked, this, &CourseWidget::addCourse);
-	connect(delete_course_button, &QToolButton::clicked, this, &CourseWidget::deleteCourse);
-	connect(course_box, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CourseWidget::updateView);
-	connect(name_edit, &QLineEdit::editingFinished, this, &CourseWidget::changeCourse);
-	connect(sequence_edit, &QLineEdit::editingFinished, this, &CourseWidget::changeCourse);
-	connect(climb_edit, &QSpinBox::editingFinished, this, &CourseWidget::changeCourse);
+	connect(table, &QTableWidget::cellClicked, this, &CourseWidget::cellClicked);
+	connect(table, &QTableWidget::cellChanged, this, &CourseWidget::cellChanged);
+	connect(table, &QWidget::customContextMenuRequested, this, &CourseWidget::showContextMenu);
+	connect(sequence_edit, &QLineEdit::editingFinished, this, &CourseWidget::changeSequence);
 	connect(variation_box, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CourseWidget::updateView);
 	connect(part_box, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CourseWidget::updateView);
-	connect(controls_table, &QTableWidget::cellChanged, this, &CourseWidget::changeControl);
-	connect(delete_controls_button, &QToolButton::clicked, this, &CourseWidget::deleteControls);
 	connect(visible_check, &QCheckBox::toggled, this, &CourseWidget::updateView);
 	connect(description_check, &QCheckBox::toggled, this, &CourseWidget::updateView);
-	connect(symbol_scale_edit, &QDoubleSpinBox::editingFinished, this, &CourseWidget::changeSymbolScale);
 	connect(&map, &Map::courseSettingChanged, this, &CourseWidget::update);
 	
 	update();
@@ -267,6 +180,34 @@ const Course* CourseWidget::currentCourse() const
 }
 
 
+const QIcon& CourseWidget::symbolIcon(const QString& number)
+{
+	auto it = icons.find(number);
+	if (it == icons.end())
+	{
+		QIcon icon;
+		auto& layer = map.courseLayer();
+		if (auto const* symbol = layer.symbol(number))
+		{
+			// Remove the white background, for selected rows
+			auto image = symbol->createIcon(layer.map(), icon_size, true).convertToFormat(QImage::Format_ARGB32);
+			for (int y = 0; y < image.height(); ++y)
+			{
+				for (int x = 0; x < image.width(); ++x)
+				{
+					auto const pixel = image.pixel(x, y);
+					auto const alpha = 255 - qMin(qRed(pixel), qMin(qGreen(pixel), qBlue(pixel)));
+					image.setPixel(x, y, qRgba(qRed(pixel), qGreen(pixel), qBlue(pixel), qMin(alpha, qAlpha(pixel))));
+				}
+			}
+			icon = QIcon(QPixmap::fromImage(image));
+		}
+		it = icons.insert(number, icon);
+	}
+	return *it;
+}
+
+
 void CourseWidget::update()
 {
 	if (updating)
@@ -275,27 +216,14 @@ void CourseWidget::update()
 	
 	auto const& setting = map.courseSetting();
 	auto const& view = map.courseView();
-	auto const set_text = [](QLineEdit* edit, const QString& text) {
-		if (edit->text() != text)
-			edit->setText(text);
-	};
-	set_text(event_edit, setting.event_name);
-	
-	course_box->clear();
-	course_box->addItem(tr("All controls"));
-	for (auto const& course : setting.courses)
-		course_box->addItem(course.name);
 	auto const* course = currentCourse();
-	course_box->setCurrentIndex(course ? view.course + 1 : 0);
-	delete_course_button->setEnabled(course);
 	course_panel->setVisible(course);
 	variation_box->clear();
 	part_box->clear();
 	if (course)
 	{
-		set_text(name_edit, course->name);
-		set_text(sequence_edit, course->sequence);
-		climb_edit->setValue(course->climb);
+		if (sequence_edit->text() != course->sequence)
+			sequence_edit->setText(course->sequence);
 		
 		QString error;
 		auto const sequence = CourseSequence::parse(course->sequence, &error);
@@ -305,10 +233,11 @@ void CourseWidget::update()
 		
 		auto const num_variations = sequence.numVariations();
 		auto const variation = qBound(0, view.variation, num_variations - 1);
-		for (int i = 0; i < num_variations; ++i)
-			variation_box->addItem(num_variations > 1 ? sequence.variationName(i) : tr("None"));
-		variation_box->setCurrentIndex(variation);
-		variation_box->setEnabled(num_variations > 1);
+		for (int i = 0; i < num_variations && num_variations > 1; ++i)
+			variation_box->addItem(sequence.variationName(i));
+		variation_box->setCurrentIndex(num_variations > 1 ? variation : -1);
+		variation_label->setVisible(num_variations > 1);
+		variation_box->setVisible(num_variations > 1);
 		
 		auto const items = sequence.items(variation);
 		auto const num_parts = int(CourseSetting::mapParts(items).size()) - 1;
@@ -316,79 +245,188 @@ void CourseWidget::update()
 		for (int i = 0; i < num_parts && num_parts > 1; ++i)
 			part_box->addItem(tr("Part %1").arg(i + 1));
 		part_box->setCurrentIndex(view.part + 1 < part_box->count() ? view.part + 1 : 0);
-		part_box->setEnabled(num_parts > 1);
+		part_label->setVisible(num_parts > 1);
+		part_box->setVisible(num_parts > 1);
 		
-		if (error.isEmpty())
-		{
-			auto const num_controls = int(std::count_if(begin(items), end(items), [&setting](const CourseItem& item) {
-				auto const* control = setting.findControl(item.code);
-				return control && control->type == CourseControl::Control;
-			}));
-			info_label->setText(tr("%n control(s)", nullptr, num_controls) + QLatin1String(", ")
-			                    + QLocale().toString(0.001 * setting.length(items, map.getScaleDenominator()), 'f', 2) + QLatin1String(" km"));
-		}
-		else
-		{
+		if (!error.isEmpty())
 			info_label->setText(QLatin1String("<b>") + error.toHtmlEscaped() + QLatin1String("</b>"));
-		}
+		else if (items.empty())
+			info_label->setText(tr("Choose \"Start\", \"Control\" or \"Finish\" above the map, and click on the map."));
+		else
+			info_label->setText(tr("Click a control to select it. Click a box again to choose the symbol."));
+	}
+	else
+	{
+		auto const unused = setting.unusedControls();
+		if (setting.courses.empty())
+			info_label->setText(tr("There are no courses yet. Choose \"Add course\" above the map."));
+		else if (!unused.isEmpty())
+			info_label->setText(tr("Not used in any course: %1").arg(unused.join(QLatin1String(", "))));
+		else
+			info_label->setText(tr("Click a control to select it. Click a box again to choose the symbol."));
 	}
 	
 	visible_check->setChecked(view.visible);
 	description_check->setChecked(view.show_description);
-	symbol_scale_edit->setValue(100 * setting.symbol_scale);
-	updateControls();
+	updateTable();
 	
 	updating = false;
 }
 
 
-void CourseWidget::updateControls()
+QTableWidgetItem* CourseWidget::setCell(int row, int column, const QString& text, bool bold, bool editable)
+{
+	auto* item = new QTableWidgetItem(text);
+	item->setTextAlignment(Qt::AlignCenter);
+	item->setFlags(editable ? (Qt::ItemIsEnabled | Qt::ItemIsEditable) : Qt::ItemIsEnabled);
+	if (bold)
+	{
+		auto font = item->font();
+		font.setBold(true);
+		item->setFont(font);
+	}
+	table->setItem(row, column, item);
+	return item;
+}
+
+
+void CourseWidget::updateTable()
 {
 	auto const& setting = map.courseSetting();
+	auto const& view = map.courseView();
+	auto const* course = currentCourse();
+	auto const scale = map.getScaleDenominator();
+	auto const locale = QLocale();
 	
-	// The controls of the current course, or all controls
-	std::vector<const CourseControl*> controls;
-	if (auto const* course = currentCourse())
+	rows.clear();
+	rows.push_back({Row::Title, {}, -1});
+	if (course && !course->classes.isEmpty())
+		rows.push_back({Row::Classes, {}, -1});
+	rows.push_back({Row::Name, {}, -1});
+	std::vector<CourseItem> items;
+	if (course)
 	{
-		auto const codes = CourseSequence::parse(course->sequence).codes();
-		for (auto const& code : codes)
+		auto const sequence = CourseSequence::parse(course->sequence);
+		items = sequence.items(qBound(0, view.variation, sequence.numVariations() - 1));
+		for (std::size_t i = 0; i < items.size(); ++i)
 		{
-			if (auto const* control = setting.findControl(code))
-				controls.push_back(control);
+			if (setting.findControl(items[i].code))
+				rows.push_back({Row::Control, items[i].code, int(i)});
 		}
 	}
 	else
 	{
-		for (auto const& control : setting.controls)
-			controls.push_back(&control);
+		for (std::size_t i = 0; i < setting.controls.size(); ++i)
+			rows.push_back({Row::Control, setting.controls[i].code, int(i)});
+		std::stable_sort(begin(rows), end(rows), [&setting](const Row& a, const Row& b) {
+			if (a.type != Row::Control || b.type != Row::Control)
+				return a.type < b.type;
+			auto const* first = setting.findControl(a.code);
+			auto const* second = setting.findControl(b.code);
+			if (first->type != second->type)
+				return first->type < second->type;
+			return a.code.toInt() < b.code.toInt();
+		});
 	}
 	
-	auto& layer = map.courseLayer();
-	controls_table->setRowCount(int(controls.size()));
-	for (std::size_t row = 0; row < controls.size(); ++row)
+	const QSignalBlocker block(table);
+	table->clearSpans();
+	table->setRowCount(int(rows.size()));
+	active_row = -1;
+	auto number = course ? course->first_number - 1 : 0;
+	for (int row = 0; row < int(rows.size()); ++row)
 	{
-		auto const& control = *controls[row];
-		auto* code_item = new QTableWidgetItem(control.code);
-		code_item->setData(Qt::UserRole, control.code);
-		controls_table->setItem(int(row), 0, code_item);
-		for (int column = 0; column < CourseControl::num_columns; ++column)
+		auto const& data = rows[std::size_t(row)];
+		for (int column = 0; column < num_columns; ++column)
+			setCell(row, column, {});
+		switch (data.type)
 		{
-			auto const& value = control.description[std::size_t(column)];
-			auto* item = new QTableWidgetItem();
-			item->setData(Qt::UserRole, value);
-			auto const* symbol = layer.symbol(value);
-			if (symbol && symbol->getType() == Symbol::Point)
+		case Row::Title:
+			table->setSpan(row, 0, 1, num_columns);
+			setCell(row, 0, setting.event_name.isEmpty() ? tr("Event") : setting.event_name, true, true)->setToolTip(tr("Click to edit"));
+			if (setting.event_name.isEmpty())
+				table->item(row, 0)->setForeground(QColor(Qt::gray));
+			continue;
+		case Row::Classes:
+			table->setSpan(row, 0, 1, num_columns);
+			setCell(row, 0, course->classes, false, true)->setToolTip(tr("Click to edit"));
+			continue;
+		case Row::Name:
+			if (!course)
 			{
-				item->setIcon(symbolIcon(layer.map(), *symbol));
-				item->setToolTip(symbolName(layer.map(), *symbol));
+				table->setSpan(row, 0, 1, num_columns);
+				setCell(row, 0, tr("All controls"), true);
+				continue;
+			}
+			table->setSpan(row, 0, 1, 3);
+			table->setSpan(row, 3, 1, 3);
+			table->setSpan(row, 6, 1, 2);
+			setCell(row, 0, course->name, true, true)->setToolTip(tr("Click to edit"));
+			setCell(row, 3, course->score ? tr("Score") : QString(locale.toString(0.001 * setting.length(items, scale), 'f', 1) + QLatin1String(" km")), true);
+			setCell(row, 6, course->climb > 0 ? QString(QString::number(course->climb) + QLatin1String(" m")) : QString{}, true, true)->setToolTip(tr("Climb: Click to edit"));
+			continue;
+		case Row::Control:
+			break;
+		}
+		
+		auto const& control = *setting.findControl(data.code);
+		auto const is_selected = view.selected == data.index && view.selection == (course ? CourseView::ItemSelected : CourseView::ControlSelected);
+		if (control.type == CourseControl::Finish && course)
+		{
+			table->setSpan(row, 0, 1, num_columns);
+			auto route = control.description[0];
+			if (!route.startsWith(QLatin1String("14.")))
+				route = QStringLiteral("14.3");
+			auto const* symbol = map.courseLayer().symbol(route);
+			auto text = symbol ? symbolName(map.courseLayer().map(), *symbol) : tr("Finish");
+			if (data.index > 0 && !course->score)
+			{
+				auto const distance = setting.length({ items[std::size_t(data.index) - 1], items[std::size_t(data.index)] }, scale);
+				text = QString::number(qRound(distance / 10) * 10) + QLatin1String(" m  -  ") + text;
+			}
+			auto* item = setCell(row, 0, text);
+			item->setToolTip(text);
+		}
+		else
+		{
+			if (control.type == CourseControl::Control)
+			{
+				++number;
+				if (course && !course->score)
+					setCell(row, 0, QString::number(number), true);
 			}
 			else
 			{
-				item->setText(value);
+				setCell(row, 0, {})->setIcon(symbolIcon(control.type == CourseControl::Start ? QStringLiteral("701") : QStringLiteral("706")));
 			}
-			controls_table->setItem(int(row), column + 1, item);
+			setCell(row, 1, control.code, false, true);
+			for (int column = 0; column < CourseControl::num_columns; ++column)
+			{
+				auto const& value = control.description[std::size_t(column)];
+				auto const* symbol = map.courseLayer().symbol(value);
+				if (value.isEmpty())
+					continue;
+				if (symbol && symbol->getType() == Symbol::Point)
+				{
+					auto* item = setCell(row, column + 2, {});
+					item->setIcon(symbolIcon(value));
+					item->setToolTip(symbolName(map.courseLayer().map(), *symbol));
+				}
+				else
+				{
+					setCell(row, column + 2, value)->setToolTip(value);
+				}
+			}
+		}
+		if (is_selected)
+		{
+			active_row = row;
+			for (int column = 0; column < num_columns; ++column)
+				table->item(row, column)->setBackground(QColor(255, 235, 130));
 		}
 	}
+	if (active_row >= 0)
+		table->scrollToItem(table->item(active_row, 0));
 }
 
 
@@ -397,143 +435,215 @@ void CourseWidget::updateView()
 	if (updating)
 		return;
 	auto view = map.courseView();
-	auto const course = course_box->currentIndex() - 1;
-	if (course != view.course)
-	{
-		view.course = course;
-		view.variation = 0;
-		view.part = -1;
-	}
-	else
-	{
-		view.variation = qMax(0, variation_box->currentIndex());
-		view.part = part_box->currentIndex() - 1;
-	}
+	auto const variation = qMax(0, variation_box->currentIndex());
+	if (variation != view.variation)
+		view.select(CourseView::NoSelection, -1);
+	view.variation = variation;
+	view.part = part_box->currentIndex() - 1;
 	view.visible = visible_check->isChecked();
 	view.show_description = description_check->isChecked();
 	map.setCourseView(view);
 }
 
 
-void CourseWidget::changeEventName()
-{
-	if (updating || event_edit->text() == map.courseSetting().event_name)
-		return;
-	auto setting = map.courseSetting();
-	setting.event_name = event_edit->text();
-	map.changeCourseSetting(setting);
-}
-
-
-void CourseWidget::changeCourse()
+void CourseWidget::changeSequence()
 {
 	auto const* course = currentCourse();
-	if (updating || !course)
+	auto const sequence = sequence_edit->text().simplified();
+	if (updating || !course || sequence == course->sequence)
 		return;
-	auto const name = name_edit->text().trimmed();
-	auto const sequence = sequence_edit->text().trimmed();
-	if (name == course->name && sequence == course->sequence && climb_edit->value() == course->climb)
-		return;
+	auto view = map.courseView();
 	auto setting = map.courseSetting();
-	auto& changed = setting.courses[std::size_t(map.courseView().course)];
-	if (!name.isEmpty())
-		changed.name = name;
-	changed.sequence = sequence;
-	changed.climb = climb_edit->value();
+	setting.courses[std::size_t(view.course)].sequence = sequence;
+	view.select(CourseView::NoSelection, -1);
 	map.changeCourseSetting(setting);
+	map.setCourseView(view);
 }
 
 
-void CourseWidget::changeControl(int row, int column)
+void CourseWidget::cellClicked(int row, int column)
 {
-	if (updating)
+	if (row < 0 || std::size_t(row) >= rows.size())
 		return;
-	auto const code = controls_table->item(row, 0)->data(Qt::UserRole).toString();
-	auto setting = map.courseSetting();
-	auto* control = setting.findControl(code);
-	if (!control)
-		return;
-	if (column == 0)
+	auto const data = rows[std::size_t(row)];
+	if (data.type != Row::Control)
 	{
-		auto const new_code = controls_table->item(row, 0)->text().trimmed();
-		if (!setting.renameControl(code, new_code))
-			setting = map.courseSetting();  // The invalid code is reset by update().
+		auto* item = table->item(row, column);
+		if (item && item->flags().testFlag(Qt::ItemIsEditable))
+		{
+			if (data.type == Row::Title && map.courseSetting().event_name.isEmpty())
+			{
+				const QSignalBlocker block(table);
+				item->setText({});
+			}
+			table->editItem(item);
+		}
+		return;
 	}
-	else
+	if (row != active_row)
 	{
-		control->description[std::size_t(column) - 1] = controls_table->item(row, column)->data(Qt::UserRole).toString();
+		auto view = map.courseView();
+		view.select(currentCourse() ? CourseView::ItemSelected : CourseView::ControlSelected, data.index);
+		map.setCourseView(view);
+		return;
+	}
+	if (table->columnSpan(row, column) == num_columns)
+		showSymbols(row, 2);  // The type of route to the finish
+	else if (column == 1)
+		table->editItem(table->item(row, column));
+	else if (column >= 2)
+		showSymbols(row, column);
+}
+
+
+void CourseWidget::cellChanged(int row, int column)
+{
+	if (updating || std::size_t(row) >= rows.size())
+		return;
+	auto const data = rows[std::size_t(row)];
+	auto const text = table->item(row, column)->text().trimmed();
+	auto setting = map.courseSetting();
+	auto const course = map.courseView().course;
+	switch (data.type)
+	{
+	case Row::Title:
+		setting.event_name = text;
+		break;
+	case Row::Classes:
+		setting.courses[std::size_t(course)].classes = text;
+		break;
+	case Row::Name:
+		if (column == 0)
+		{
+			setting.renameCourse(std::size_t(course), text);
+		}
+		else
+		{
+			auto digits = QString(text).remove(QLatin1Char('m')).trimmed();
+			setting.courses[std::size_t(course)].climb = qMax(0, digits.toInt());
+		}
+		break;
+	case Row::Control:
+		setting.renameControl(data.code, text);
+		break;
 	}
 	// The table must not be changed while the editor is active.
 	QTimer::singleShot(0, this, [this, setting]() { map.changeCourseSetting(setting); });
 }
 
 
-void CourseWidget::changeSymbolScale()
+void CourseWidget::setDescription(const QString& code, int column, const QString& value)
 {
-	auto const scale = 0.01 * symbol_scale_edit->value();
-	if (updating || qAbs(scale - map.courseSetting().symbol_scale) < 0.005)
-		return;
 	auto setting = map.courseSetting();
-	setting.symbol_scale = scale;
+	auto* control = setting.findControl(code);
+	if (!control || control->description[std::size_t(column)] == value)
+		return;
+	control->description[std::size_t(column)] = value;
 	map.changeCourseSetting(setting);
 }
 
 
-void CourseWidget::addCourse()
+void CourseWidget::showContextMenu(const QPoint& position)
 {
-	auto setting = map.courseSetting();
-	auto const name_exists = [&setting](const QString& name) {
-		return std::any_of(begin(setting.courses), end(setting.courses), [&name](const Course& course) { return course.name == name; });
-	};
-	Course course;
-	auto number = int(setting.courses.size()) + 1;
-	do
-		course.name = tr("Course %1").arg(number++);
-	while (name_exists(course.name));
-	// Most courses have got the same start and finish.
-	auto const add_first = [&](CourseControl::Type type) {
-		auto const it = std::find_if(begin(setting.controls), end(setting.controls), [type](const CourseControl& control) { return control.type == type; });
-		if (it != end(setting.controls))
-			course.sequence = QString(course.sequence + QLatin1Char(' ') + it->code).trimmed();
-	};
-	add_first(CourseControl::Start);
-	add_first(CourseControl::Finish);
-	setting.courses.push_back(course);
+	auto const row = table->rowAt(position.y());
+	if (row < 0 || std::size_t(row) >= rows.size() || rows[std::size_t(row)].type != Row::Control)
+		return;
+	if (row != active_row)
+		cellClicked(row, 0);
+	QMenu menu;
+	for (auto* action : control_actions)
+		menu.addAction(action);
+	menu.exec(table->viewport()->mapToGlobal(position));
+}
+
+
+void CourseWidget::showSymbols(int row, int column)
+{
+	auto const code = rows[std::size_t(row)].code;
+	auto const description_column = column - 2;
+	auto const& control = *map.courseSetting().findControl(code);
+	auto const value = control.description[std::size_t(description_column)];
+	auto const is_finish = control.type == CourseControl::Finish;
 	
-	auto view = map.courseView();
-	view.visible = true;
-	view.course = int(setting.courses.size()) - 1;
-	view.variation = 0;
-	view.part = -1;
-	map.changeCourseSetting(setting);
-	map.setCourseView(view);
-}
-
-
-void CourseWidget::deleteCourse()
-{
-	if (!currentCourse())
-		return;
-	auto setting = map.courseSetting();
-	auto view = map.courseView();
-	setting.courses.erase(begin(setting.courses) + view.course);
-	view.course = -1;
-	map.setCourseView(view);
-	map.changeCourseSetting(setting);
-}
-
-
-void CourseWidget::deleteControls()
-{
-	QStringList codes;
-	for (auto const& index : controls_table->selectionModel()->selectedRows())
-		codes.push_back(controls_table->item(index.row(), 0)->data(Qt::UserRole).toString());
-	if (codes.isEmpty())
-		return;
-	auto setting = map.courseSetting();
-	for (auto const& code : codes)
-		setting.removeControl(code);
-	map.changeCourseSetting(setting);
+	auto* popup = new QFrame(this, Qt::Popup);
+	popup->setObjectName(QStringLiteral("symbols"));
+	popup->setAttribute(Qt::WA_DeleteOnClose);
+	popup->setFrameStyle(QFrame::StyledPanel | QFrame::Raised);
+	auto* list = new QListWidget();
+	list->setViewMode(QListView::IconMode);
+	list->setResizeMode(QListView::Adjust);
+	list->setMovement(QListView::Static);
+	list->setUniformItemSizes(true);
+	list->setMouseTracking(true);
+	list->setIconSize({icon_size, icon_size});
+	list->setGridSize({icon_size + 8, icon_size + 8});
+	auto list_palette = list->palette();
+	list_palette.setColor(QPalette::Base, Qt::white);
+	list->setPalette(list_palette);
+	
+	// An empty box removes the symbol.
+	QPixmap empty(icon_size, icon_size);
+	empty.fill(Qt::white);
+	auto* clear_item = new QListWidgetItem(QIcon(empty), QString{}, list);
+	clear_item->setToolTip(tr("Empty"));
+	clear_item->setData(Qt::UserRole, QString{});
+	auto& layer = map.courseLayer();
+	QStringList numbers;
+	if (is_finish)
+	{
+		numbers = QStringList{ QStringLiteral("14.1"), QStringLiteral("14.2"), QStringLiteral("14.3") };
+	}
+	else
+	{
+		for (auto const* symbol : layer.descriptionSymbols(description_column))
+			numbers.push_back(symbol->getNumberAsString());
+	}
+	for (auto const& number : numbers)
+	{
+		auto const* symbol = layer.symbol(number);
+		if (!symbol)
+			continue;
+		auto* item = new QListWidgetItem(symbolIcon(number), QString{}, list);
+		item->setToolTip(symbolName(layer.map(), *symbol));
+		item->setData(Qt::UserRole, number);
+		if (number == value)
+			list->setCurrentItem(item);
+	}
+	
+	auto* name_label = new QLabel(tr("Choose a symbol"));
+	auto* text_edit = new QLineEdit(layer.symbol(value) ? QString{} : value);
+	text_edit->setPlaceholderText(tr("Text, e.g. 2.0 or 3x4"));
+	auto* layout = new QVBoxLayout(popup);
+	layout->setContentsMargins(4, 4, 4, 4);
+	layout->addWidget(list, 1);
+	layout->addWidget(name_label);
+	layout->addWidget(text_edit);
+	text_edit->setVisible(!is_finish);
+	
+	connect(list, &QListWidget::itemEntered, name_label, [name_label](QListWidgetItem* item) { name_label->setText(item->toolTip()); });
+	connect(list, &QListWidget::itemClicked, this, [this, popup, code, description_column](QListWidgetItem* item) {
+		auto const new_value = item->data(Qt::UserRole).toString();
+		popup->close();
+		setDescription(code, description_column, new_value);
+	});
+	connect(text_edit, &QLineEdit::returnPressed, this, [this, popup, text_edit, code, description_column]() {
+		auto const new_value = text_edit->text().trimmed();
+		popup->close();
+		setDescription(code, description_column, new_value);
+	});
+	
+	auto const num_rows = list->count() / 9 + 1;
+	popup->resize(9 * (icon_size + 8) + 36, qBound(150, num_rows * (icon_size + 8) + 80, 420));
+	auto const cell = table->visualRect(table->model()->index(row, column));
+	auto position = table->viewport()->mapToGlobal(cell.bottomLeft());
+	auto const screen = QApplication::desktop()->availableGeometry(table);
+	position.setX(qMax(screen.left(), qMin(position.x(), screen.right() - popup->width())));
+	if (position.y() + popup->height() > screen.bottom())
+		position.setY(qMax(screen.top(), table->viewport()->mapToGlobal(cell.topLeft()).y() - popup->height()));
+	popup->move(position);
+	popup->show();
+	if (description_column == 3 && !is_finish)
+		text_edit->setFocus();
 }
 
 

@@ -20,7 +20,9 @@
 #include "course_setting.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
+#include <limits>
 #include <numeric>
 #include <utility>
 
@@ -144,6 +146,7 @@ CourseSequence CourseSequence::parse(const QString& text, QString* error)
 	
 	CourseSequence result;
 	auto closing = QString{};      // the operator which ends the current fork or loops
+	auto position = 0;
 	CourseItem* last = nullptr;    // the control which could be marked as map exchange
 	for (auto const& token : tokenize(text))
 	{
@@ -151,6 +154,7 @@ CourseSequence CourseSequence::parse(const QString& text, QString* error)
 		{
 			auto item = CourseItem{};
 			item.code = token.text;
+			item.position = position++;
 			if (closing.isEmpty())
 				result.elements_.push_back({Element::Single, {{item}}});
 			else
@@ -395,7 +399,7 @@ QString CourseSetting::nextCode(CourseControl::Type type) const
 		}
 		return rotated != text;
 	};
-	for (int i = type == CourseControl::Control ? 31 : 1; ; ++i)
+	for (int i = type == CourseControl::Control ? first_code : 1; ; ++i)
 	{
 		auto const code = QString(prefix + QString::number(i));
 		if (!findControl(code) && (type != CourseControl::Control || !ambiguous(i)))
@@ -420,6 +424,13 @@ bool CourseSetting::renameControl(const QString& old_code, const QString& new_co
 		return false;
 	
 	control->code = new_code;
+	for (auto& leg : legs)
+	{
+		if (leg.from == old_code)
+			leg.from = new_code;
+		if (leg.to == old_code)
+			leg.to = new_code;
+	}
 	for (auto& course : courses)
 	{
 		auto const tokens = tokenize(course.sequence);
@@ -436,6 +447,7 @@ bool CourseSetting::renameControl(const QString& old_code, const QString& new_co
 void CourseSetting::removeControl(const QString& code)
 {
 	controls.erase(std::remove_if(begin(controls), end(controls), [&code](const CourseControl& control) { return control.code == code; }), end(controls));
+	legs.erase(std::remove_if(begin(legs), end(legs), [&code](const CourseLeg& leg) { return leg.from == code || leg.to == code; }), end(legs));
 	for (auto& course : courses)
 	{
 		auto const tokens = tokenize(course.sequence);
@@ -495,6 +507,228 @@ void CourseSetting::appendToCourse(std::size_t index, const QString& code)
 }
 
 
+namespace {
+
+/// Returns the index of the token for the given position, or -1.
+int tokenIndex(const std::vector<Token>& tokens, int position)
+{
+	auto count = 0;
+	for (std::size_t i = 0; i < tokens.size(); ++i)
+	{
+		if (tokens[i].is_code && count++ == position)
+			return int(i);
+	}
+	return -1;
+}
+
+bool hasExchange(const std::vector<Token>& tokens, int index)
+{
+	return std::size_t(index) + 1 < tokens.size() && tokens[std::size_t(index) + 1].text == QLatin1String("/");
+}
+
+}  // namespace
+
+
+void CourseSetting::insertIntoCourse(std::size_t index, int position, const QString& code)
+{
+	if (index >= courses.size())
+		return;
+	auto& sequence = courses[index].sequence;
+	auto const tokens = tokenize(sequence);
+	auto const token_index = tokenIndex(tokens, position);
+	if (token_index < 0)
+	{
+		sequence.prepend(code + QLatin1Char(' '));
+	}
+	else
+	{
+		auto const& last_token = tokens[std::size_t(hasExchange(tokens, token_index) ? token_index + 1 : token_index)];
+		sequence.insert(last_token.start + last_token.text.length(), QString(QLatin1Char(' ') + code + QLatin1Char(' ')));
+	}
+	sequence = sequence.simplified();
+}
+
+
+void CourseSetting::removeFromCourse(std::size_t index, int position)
+{
+	if (index >= courses.size())
+		return;
+	auto& sequence = courses[index].sequence;
+	auto const tokens = tokenize(sequence);
+	auto const token_index = tokenIndex(tokens, position);
+	if (token_index < 0)
+		return;
+	auto const& first_token = tokens[std::size_t(token_index)];
+	auto const& last_token = tokens[std::size_t(hasExchange(tokens, token_index) ? token_index + 1 : token_index)];
+	sequence.replace(first_token.start, last_token.start + last_token.text.length() - first_token.start, QStringLiteral(" "));
+	sequence = sequence.simplified();
+}
+
+
+void CourseSetting::setExchange(std::size_t index, int position, bool exchange)
+{
+	if (index >= courses.size())
+		return;
+	auto& sequence = courses[index].sequence;
+	auto const tokens = tokenize(sequence);
+	auto const token_index = tokenIndex(tokens, position);
+	if (token_index < 0 || hasExchange(tokens, token_index) == exchange)
+		return;
+	auto const& token = tokens[std::size_t(token_index)];
+	if (exchange)
+		sequence.insert(token.start + token.text.length(), QStringLiteral(" / "));
+	else
+		sequence.remove(tokens[std::size_t(token_index) + 1].start, 1);
+	sequence = sequence.simplified();
+}
+
+
+int CourseSetting::bestInsertion(const std::vector<CourseItem>& items, const MapCoordF& position) const
+{
+	auto const* last = items.empty() ? nullptr : findControl(items.back().code);
+	if (!last || last->type != CourseControl::Finish)
+		return int(items.size()) - 1;
+	
+	auto best = int(items.size()) - 2;
+	auto best_detour = std::numeric_limits<double>::max();
+	for (std::size_t i = 1; i < items.size(); ++i)
+	{
+		auto const* from = findControl(items[i - 1].code);
+		auto const* to = findControl(items[i].code);
+		if (!from || !to)
+			continue;
+		auto const from_position = MapCoordF(from->position);
+		auto const to_position = MapCoordF(to->position);
+		auto const detour = from_position.distanceTo(position) + position.distanceTo(to_position) - from_position.distanceTo(to_position);
+		if (detour < best_detour)
+		{
+			best = int(i) - 1;
+			best_detour = detour;
+		}
+	}
+	return best;
+}
+
+
+QStringList CourseSetting::unusedControls() const
+{
+	QStringList used;
+	for (auto const& course : courses)
+		used += CourseSequence::parse(course.sequence).codes();
+	QStringList result;
+	for (auto const& control : controls)
+	{
+		if (control.type == CourseControl::Control && !used.contains(control.code))
+			result.push_back(control.code);
+	}
+	return result;
+}
+
+
+QString CourseSetting::uniqueCourseName(const QString& name) const
+{
+	auto const exists = [this](const QString& name) {
+		return std::any_of(begin(courses), end(courses), [&name](const Course& course) { return course.name == name; });
+	};
+	auto result = name;
+	for (int i = 2; exists(result); ++i)
+		result = name + QLatin1Char(' ') + QString::number(i);
+	return result;
+}
+
+
+std::size_t CourseSetting::addCourse(Course course)
+{
+	course.name = uniqueCourseName(course.name.trimmed().isEmpty() ? Translation::tr("Course %1").arg(courses.size() + 1) : course.name.trimmed());
+	courses.push_back(course);
+	auto const index = courses.size() - 1;
+	if (course.sequence.isEmpty())
+	{
+		// Most courses have got the same start and finish.
+		for (auto type : { CourseControl::Start, CourseControl::Finish })
+		{
+			auto const it = std::find_if(begin(controls), end(controls), [type](const CourseControl& control) { return control.type == type; });
+			if (it != end(controls))
+				appendToCourse(index, it->code);
+		}
+	}
+	return index;
+}
+
+
+void CourseSetting::duplicateCourse(std::size_t index)
+{
+	if (index >= courses.size())
+		return;
+	auto course = courses[index];
+	course.name = uniqueCourseName(course.name);
+	courses.insert(begin(courses) + std::ptrdiff_t(index) + 1, course);
+}
+
+
+void CourseSetting::removeCourse(std::size_t index)
+{
+	if (index >= courses.size())
+		return;
+	auto const name = courses[index].name;
+	courses.erase(begin(courses) + std::ptrdiff_t(index));
+	specials.erase(std::remove_if(begin(specials), end(specials), [&name](const CourseSpecial& special) { return special.course == name; }), end(specials));
+}
+
+
+bool CourseSetting::renameCourse(std::size_t index, const QString& name)
+{
+	if (index >= courses.size() || name.isEmpty())
+		return false;
+	if (courses[index].name == name)
+		return true;
+	if (uniqueCourseName(name) != name)
+		return false;
+	for (auto& special : specials)
+	{
+		if (special.course == courses[index].name)
+			special.course = name;
+	}
+	courses[index].name = name;
+	return true;
+}
+
+
+std::vector<MapCoordF> CourseSetting::legPoints(const QString& from, const QString& to) const
+{
+	std::vector<MapCoordF> points;
+	auto const* first = findControl(from);
+	auto const* last = findControl(to);
+	if (!first || !last)
+		return points;
+	points.emplace_back(first->position);
+	for (auto const& leg : legs)
+	{
+		if (leg.from == from && leg.to == to)
+		{
+			for (auto const& bend : leg.bends)
+				points.emplace_back(bend);
+		}
+	}
+	points.emplace_back(last->position);
+	return points;
+}
+
+
+void CourseSetting::setBends(const QString& from, const QString& to, const std::vector<MapCoord>& bends)
+{
+	legs.erase(std::remove_if(begin(legs), end(legs), [&](const CourseLeg& leg) { return leg.from == from && leg.to == to; }), end(legs));
+	if (!bends.empty())
+		legs.push_back({from, to, bends});
+}
+
+
+bool CourseSetting::isVisible(const CourseSpecial& special, int course) const
+{
+	return special.course.isEmpty() || (course >= 0 && std::size_t(course) < courses.size() && courses[std::size_t(course)].name == special.course);
+}
+
+
 QStringList CourseSetting::missingCodes(const Course& course) const
 {
 	auto codes = CourseSequence::parse(course.sequence).codes();
@@ -513,7 +747,11 @@ double CourseSetting::length(const std::vector<CourseItem>& items, unsigned int 
 		if (!control)
 			continue;
 		if (previous)
-			result += MapCoordF(previous->position).distanceTo(MapCoordF(control->position));
+		{
+			auto const points = legPoints(previous->code, control->code);
+			for (std::size_t i = 1; i < points.size(); ++i)
+				result += points[i - 1].distanceTo(points[i]);
+		}
 		previous = control;
 	}
 	return 0.001 * result * scale_denominator;
@@ -534,9 +772,19 @@ std::vector<std::size_t> CourseSetting::mapParts(const std::vector<CourseItem>& 
 }
 
 
+template <class Function>
+void CourseSetting::applyToCoords(const Function& function)
+{
+	for (auto& leg : legs)
+		std::for_each(begin(leg.bends), end(leg.bends), function);
+	for (auto& special : specials)
+		std::for_each(begin(special.coords), end(special.coords), function);
+}
+
 void CourseSetting::scale(double factor, const MapCoordF& center)
 {
 	auto const apply = [&](MapCoord& coord) { coord = MapCoord(center + (MapCoordF(coord) - center) * factor); };
+	applyToCoords(apply);
 	for (auto& control : controls)
 		apply(control.position);
 	for (auto& course : courses)
@@ -551,6 +799,7 @@ void CourseSetting::rotate(double rotation, const MapCoordF& center)
 		offset.rotate(-rotation);
 		coord = MapCoord(center + offset);
 	};
+	applyToCoords(apply);
 	for (auto& control : controls)
 		apply(control.position);
 	for (auto& course : courses)
@@ -563,6 +812,7 @@ void CourseSetting::save(QXmlStreamWriter& xml) const
 	XmlElementWriter element(xml, QLatin1String("courses"));
 	element.writeAttribute(QLatin1String("event"), event_name);
 	element.writeAttribute(QLatin1String("symbol_scale"), symbol_scale, 3);
+	element.writeAttribute(QLatin1String("first_code"), first_code);
 	for (auto const& control : controls)
 	{
 		XmlElementWriter control_element(xml, QLatin1String("control"));
@@ -570,6 +820,11 @@ void CourseSetting::save(QXmlStreamWriter& xml) const
 		control_element.writeAttribute(QLatin1String("code"), control.code);
 		control_element.writeAttribute(QLatin1String("x"), control.position.nativeX());
 		control_element.writeAttribute(QLatin1String("y"), control.position.nativeY());
+		if (control.has_label_offset)
+		{
+			control_element.writeAttribute(QLatin1String("label_x"), control.label_offset.nativeX());
+			control_element.writeAttribute(QLatin1String("label_y"), control.label_offset.nativeY());
+		}
 		for (int i = 0; i < CourseControl::num_columns; ++i)
 		{
 			auto const& text = control.description[std::size_t(i)];
@@ -583,6 +838,14 @@ void CourseSetting::save(QXmlStreamWriter& xml) const
 		course_element.writeAttribute(QLatin1String("name"), course.name);
 		course_element.writeAttribute(QLatin1String("sequence"), course.sequence);
 		course_element.writeAttribute(QLatin1String("climb"), course.climb);
+		if (!course.classes.isEmpty())
+			course_element.writeAttribute(QLatin1String("classes"), course.classes);
+		if (course.score)
+			course_element.writeAttribute(QLatin1String("score"), 1);
+		if (course.label != Course::LabelNumber)
+			course_element.writeAttribute(QLatin1String("label"), int(course.label));
+		if (course.first_number != 1)
+			course_element.writeAttribute(QLatin1String("first_number"), course.first_number);
 		if (course.num_teams > 0 && course.num_runners > 0)
 		{
 			course_element.writeAttribute(QLatin1String("teams"), course.num_teams);
@@ -593,6 +856,29 @@ void CourseSetting::save(QXmlStreamWriter& xml) const
 			course_element.writeAttribute(QLatin1String("description_x"), course.description_position.nativeX());
 			course_element.writeAttribute(QLatin1String("description_y"), course.description_position.nativeY());
 		}
+	}
+	auto const write_coords = [&xml](const std::vector<MapCoord>& coords) {
+		for (auto const& coord : coords)
+		{
+			XmlElementWriter coord_element(xml, QLatin1String("point"));
+			coord_element.writeAttribute(QLatin1String("x"), coord.nativeX());
+			coord_element.writeAttribute(QLatin1String("y"), coord.nativeY());
+		}
+	};
+	for (auto const& leg : legs)
+	{
+		XmlElementWriter leg_element(xml, QLatin1String("leg"));
+		leg_element.writeAttribute(QLatin1String("from"), leg.from);
+		leg_element.writeAttribute(QLatin1String("to"), leg.to);
+		write_coords(leg.bends);
+	}
+	for (auto const& special : specials)
+	{
+		XmlElementWriter special_element(xml, QLatin1String("special"));
+		special_element.writeAttribute(QLatin1String("symbol"), special.symbol);
+		if (!special.course.isEmpty())
+			special_element.writeAttribute(QLatin1String("course"), special.course);
+		write_coords(special.coords);
 	}
 }
 
@@ -606,6 +892,24 @@ CourseSetting CourseSetting::load(QXmlStreamReader& xml)
 	auto const symbol_scale = element.attribute<double>(QLatin1String("symbol_scale"));
 	if (symbol_scale > 0)
 		result.symbol_scale = symbol_scale;
+	auto const first_code = element.attribute<int>(QLatin1String("first_code"));
+	if (first_code > 0)
+		result.first_code = first_code;
+	
+	auto const read_coords = [&xml]() {
+		std::vector<MapCoord> coords;
+		while (xml.readNextStartElement())
+		{
+			XmlElementReader coord_element(xml);
+			if (xml.name() != QLatin1String("point"))
+				continue;
+			MapCoord coord;
+			coord.setNativeX(coord_element.attribute<int>(QLatin1String("x")));
+			coord.setNativeY(coord_element.attribute<int>(QLatin1String("y")));
+			coords.push_back(coord);
+		}
+		return coords;
+	};
 	
 	while (xml.readNextStartElement())
 	{
@@ -617,6 +921,9 @@ CourseSetting CourseSetting::load(QXmlStreamReader& xml)
 			control.code = control_element.attribute<QString>(QLatin1String("code"));
 			control.position.setNativeX(control_element.attribute<int>(QLatin1String("x")));
 			control.position.setNativeY(control_element.attribute<int>(QLatin1String("y")));
+			control.has_label_offset = control_element.hasAttribute(QLatin1String("label_x"));
+			control.label_offset.setNativeX(control_element.attribute<int>(QLatin1String("label_x")));
+			control.label_offset.setNativeY(control_element.attribute<int>(QLatin1String("label_y")));
 			for (int i = 0; i < CourseControl::num_columns; ++i)
 			{
 				const char name[] = { char('c' + i), 0 };
@@ -632,12 +939,35 @@ CourseSetting CourseSetting::load(QXmlStreamReader& xml)
 			course.name = course_element.attribute<QString>(QLatin1String("name"));
 			course.sequence = course_element.attribute<QString>(QLatin1String("sequence"));
 			course.climb = course_element.attribute<int>(QLatin1String("climb"));
+			course.classes = course_element.attribute<QString>(QLatin1String("classes"));
+			course.score = course_element.attribute<int>(QLatin1String("score")) != 0;
+			course.label = Course::Label(qBound(0, course_element.attribute<int>(QLatin1String("label")), 2));
+			if (course_element.hasAttribute(QLatin1String("first_number")))
+				course.first_number = course_element.attribute<int>(QLatin1String("first_number"));
 			course.num_teams = course_element.attribute<int>(QLatin1String("teams"));
 			course.num_runners = course_element.attribute<int>(QLatin1String("runners"));
 			course.has_description_position = course_element.hasAttribute(QLatin1String("description_x"));
 			course.description_position.setNativeX(course_element.attribute<int>(QLatin1String("description_x")));
 			course.description_position.setNativeY(course_element.attribute<int>(QLatin1String("description_y")));
 			result.courses.push_back(course);
+		}
+		else if (xml.name() == QLatin1String("leg"))
+		{
+			CourseLeg leg;
+			leg.from = xml.attributes().value(QLatin1String("from")).toString();
+			leg.to = xml.attributes().value(QLatin1String("to")).toString();
+			leg.bends = read_coords();
+			if (!leg.bends.empty())
+				result.legs.push_back(leg);
+		}
+		else if (xml.name() == QLatin1String("special"))
+		{
+			CourseSpecial special;
+			special.symbol = xml.attributes().value(QLatin1String("symbol")).toString();
+			special.course = xml.attributes().value(QLatin1String("course")).toString();
+			special.coords = read_coords();
+			if (!special.coords.empty())
+				result.specials.push_back(special);
 		}
 		else
 		{

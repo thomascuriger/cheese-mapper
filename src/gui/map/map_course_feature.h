@@ -35,9 +35,11 @@ class QAction;
 class QDockWidget;
 class QMenu;
 class QTreeWidget;
+class QVBoxLayout;
 
 namespace OpenOrienteering {
 
+class CourseBar;
 class CourseWidget;
 class Map;
 class MapEditorController;
@@ -56,6 +58,14 @@ public:
 	
 	/** Adds the actions to the given menu. */
 	void addActions(QMenu& menu);
+	
+	/**
+	 * Adds the bar with the tools and the courses to the layout of the map window.
+	 * 
+	 * The bar and the control description are displayed only when the map has
+	 * got controls or courses.
+	 */
+	void addCourseBar(QVBoxLayout& layout);
 	
 	/** Creates the dock widget if needed. */
 	CourseWidget* courseWidget();
@@ -82,7 +92,31 @@ public:
 private:
 	void showWindow(bool visible);
 	
-	void setTool(CourseTool::Mode mode, QAction* action);
+	void setTool(CourseTool::Mode mode, QAction* action, const QString& symbol = {});
+	
+	/** Activates the next tool after placing an element. */
+	void nextTool(int mode);
+	
+	void createSpecialActions();
+	
+	/** Updates the state of actions, and shows or hides the windows. */
+	void updateState();
+	
+	/** Returns the index of the displayed course, or -1. */
+	int currentCourse() const;
+	
+	/** Changes the courses, and displays the given course. */
+	void changeCourses(const CourseSetting& setting, int course);
+	
+	void editEvent();
+	void addCourse();
+	void editCourse();
+	void duplicateCourse();
+	void deleteCourse();
+	void moveCourse(int offset);
+	void toggleExchange();
+	void deleteSelected();
+	void deleteUnusedControls();
 	
 	/** Displays the errors which prevent any output. */
 	bool checkCourses();
@@ -98,8 +132,17 @@ private:
 	MapEditorController& controller;
 	QPointer<QDockWidget> dock_widget;      // child of the controller's window
 	QPointer<CourseWidget> course_widget;   // child of dock_widget
+	QPointer<CourseBar> course_bar;         // child of the central widget
 	QAction* window_action;                 // child of this
+	QAction* event_action;                  // child of this
+	QAction* add_action;                    // child of this
+	std::vector<QAction*> course_actions;   // children of this
 	std::vector<QAction*> tool_actions;     // children of this
+	QMenu* special_menu;                    // deleted by this
+	QAction* exchange_action;               // child of this
+	QAction* delete_action;                 // child of this
+	QAction* unused_action;                 // child of this
+	bool active = false;                    // The map has got controls or courses.
 	std::vector<QAction*> output_actions;   // children of this
 	
 	Q_DISABLE_COPY(MapCourseFeature)

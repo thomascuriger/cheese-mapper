@@ -817,10 +817,17 @@ void MapEditorController::attach(MainWindow* window)
 		else
 		{
 			map_widget->setCursorposLabel(statusbar_cursorpos_label);
-			window->setCentralWidget(map_widget);
+			// The course bar is displayed above the map when there are courses.
+			auto* container = new QWidget();
+			auto* container_layout = new QVBoxLayout(container);
+			container_layout->setContentsMargins(0, 0, 0, 0);
+			container_layout->setSpacing(0);
+			container_layout->addWidget(map_widget, 1);
+			window->setCentralWidget(container);
 			
 			createMenuAndToolbars();
 			restoreWindowState();
+			course_feature->addCourseBar(*container_layout);
 		}
 	}
 	else if (mode == SymbolEditor)

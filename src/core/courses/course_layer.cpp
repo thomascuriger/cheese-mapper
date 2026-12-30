@@ -74,6 +74,12 @@ double radius(CourseControl::Type type)
 	Q_UNREACHABLE();
 }
 
+/// The rows for event, classes (optional), and name of the course
+int numTitleRows(const Course& course)
+{
+	return course.classes.isEmpty() ? 2 : 3;
+}
+
 /// Returns the overlap of a line and a rectangle, as length.
 double overlap(const QLineF& line, const QRectF& rect)
 {
@@ -233,10 +239,25 @@ double CourseLayer::controlRadius(const CourseSetting& setting)
 
 
 // static
-QRectF CourseLayer::descriptionRect(const MapCoordF& top_left, const std::vector<CourseItem>& items)
+QRectF CourseLayer::descriptionRect(const MapCoordF& top_left, const Course& course, std::size_t num_items)
 {
-	// Two rows for the title
-	return { top_left, QSizeF(num_boxes * box_size, (2 + items.size()) * box_size) };
+	auto const num_rows = numTitleRows(course) + int(num_items);
+	return { top_left, QSizeF(num_boxes * box_size, num_rows * box_size) };
+}
+
+
+// static
+double CourseLayer::symbolRadius(const CourseSetting& setting, CourseControl::Type type)
+{
+	return radius(type) * setting.symbol_scale;
+}
+
+
+// static
+QStringList CourseLayer::specialSymbols()
+{
+	return { QStringLiteral("708"), QStringLiteral("707"), QStringLiteral("709"), QStringLiteral("710"),
+	         QStringLiteral("705"), QStringLiteral("711"), QStringLiteral("712"), QStringLiteral("713") };
 }
 
 
@@ -255,6 +276,38 @@ void CourseLayer::addPoint(const QString& number, const MapCoordF& position, dou
 	if (symbol->isRotatable())
 		object->setRotation(rotation);
 	add(object);
+}
+
+void CourseLayer::addSpecial(const CourseSpecial& special)
+{
+	auto const* symbol = this->symbol(special.symbol);
+	if (!symbol || special.coords.empty())
+		return;
+	switch (symbol->getType())
+	{
+	case Symbol::Point:
+		addPoint(special.symbol, MapCoordF(special.coords.front()));
+		break;
+	case Symbol::Line:
+		if (special.coords.size() > 1)
+			add(new PathObject(symbol, MapCoordVector(begin(special.coords), end(special.coords))));
+		break;
+	case Symbol::Area:
+		if (special.coords.size() > 2)
+		{
+			MapCoordVector coords(begin(special.coords), end(special.coords));
+			coords.push_back(coords.front());
+			coords.back().setClosePoint(true);
+			coords.back().setHolePoint(true);
+			add(new PathObject(symbol, coords));
+			// The outline makes the area visible at any size.
+			if (auto const* outline = this->symbol(special.symbol + QLatin1String(".1")))
+				add(new PathObject(outline, coords));
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 void CourseLayer::addLine(const Symbol* symbol, const MapCoordF& from, const MapCoordF& to)
@@ -315,6 +368,16 @@ void CourseLayer::addLabels(const std::vector<Label>& labels, const CourseSettin
 		object->update();
 		auto const size = object->getExtent().size();
 		
+		if (label.control->has_label_offset)
+		{
+			object->setAnchorPosition(MapCoordF(label.control->position) + MapCoordF(label.control->label_offset));
+			object->update();
+			occupied.push_back(object->getExtent());
+			label_rects.emplace_back(label.control->code, object->getExtent());
+			add(object.release());
+			continue;
+		}
+		
 		// Find the position with the least overlap with legs and other elements
 		auto const center = MapCoordF(label.control->position);
 		auto const r = radius(label.control->type) * setting.symbol_scale;
@@ -349,12 +412,13 @@ void CourseLayer::addLabels(const std::vector<Label>& labels, const CourseSettin
 		}
 		object->setAnchorPosition(best);
 		occupied.push_back(best_rect);
+		label_rects.emplace_back(label.control->code, best_rect);
 		add(object.release());
 	}
 }
 
 
-void CourseLayer::addCourse(const CourseSetting& setting, const std::vector<CourseItem>& items, std::size_t first, std::size_t last)
+void CourseLayer::addCourse(const CourseSetting& setting, const Course& course, const std::vector<CourseItem>& items, std::size_t first, std::size_t last)
 {
 	auto const scale = setting.symbol_scale;
 	
@@ -362,7 +426,7 @@ void CourseLayer::addCourse(const CourseSetting& setting, const std::vector<Cour
 	struct Stop { const CourseControl* control; CourseControl::Type type; };
 	std::vector<Stop> stops;
 	std::vector<std::pair<const CourseControl*, QStringList>> numbers;
-	auto number = 0;
+	auto number = course.first_number - 1;
 	for (std::size_t i = 0; i < items.size(); ++i)
 	{
 		auto const* control = setting.findControl(items[i].code);
@@ -380,7 +444,8 @@ void CourseLayer::addCourse(const CourseSetting& setting, const std::vector<Cour
 		auto label = std::find_if(begin(numbers), end(numbers), [control](auto const& item) { return item.first == control; });
 		if (label == end(numbers))
 			label = numbers.insert(label, {control, {}});
-		label->second.push_back(QString::number(number));
+		if (!course.score)
+			label->second.push_back(QString::number(number));
 	}
 	
 	std::vector<QLineF> legs;
@@ -390,18 +455,29 @@ void CourseLayer::addCourse(const CourseSetting& setting, const std::vector<Cour
 		auto direction = MapCoordF(0, -1);
 		if (i + 1 < stops.size())
 		{
-			auto const next = MapCoordF(stops[i + 1].control->position);
+			auto points = setting.legPoints(stops[i].control->code, stops[i + 1].control->code);
+			auto const first_distance = points[0].distanceTo(points[1]);
+			if (first_distance > 0)
+				direction = (points[1] - points[0]) / first_distance;
+			// The line ends at the symbols.
 			auto const from_radius = radius(stops[i].type) * scale;
 			auto const to_radius = radius(stops[i + 1].type) * scale;
-			auto const distance = position.distanceTo(next);
-			if (distance > 0)
-				direction = (next - position) / distance;
-			if (distance > from_radius + to_radius)
+			auto const last_direction = points[points.size() - 2] - points.back();
+			auto const last_distance = points[points.size() - 2].distanceTo(points.back());
+			auto const has_space = points.size() == 2 ? (first_distance > from_radius + to_radius)
+			                                          : (first_distance > from_radius && last_distance > to_radius);
+			if (!course.score && has_space)
 			{
-				auto const start = position + direction * from_radius;
-				auto const end = next - direction * to_radius;
-				addLine(symbol(QStringLiteral("704")), start, end);
-				legs.emplace_back(start, end);
+				points.front() = points.front() + direction * from_radius;
+				points.back() = points.back() + last_direction * (to_radius / last_distance);
+				MapCoordVector coords;
+				for (std::size_t k = 0; k < points.size(); ++k)
+				{
+					coords.emplace_back(points[k]);
+					if (k > 0)
+						legs.emplace_back(points[k - 1], points[k]);
+				}
+				add(new PathObject(symbol(QStringLiteral("704")), coords));
 			}
 		}
 		switch (stops[i].type)
@@ -421,7 +497,14 @@ void CourseLayer::addCourse(const CourseSetting& setting, const std::vector<Cour
 	
 	std::vector<Label> labels;
 	for (auto const& item : numbers)
-		labels.push_back({item.second.join(QLatin1Char('/')), item.first, legs});
+	{
+		auto text = item.second.join(QLatin1Char('/'));
+		if (course.score || course.label == Course::LabelCode)
+			text = item.first->code;
+		else if (course.label == Course::LabelNumberAndCode)
+			text += QLatin1Char('-') + item.first->code;
+		labels.push_back({text, item.first, legs});
+	}
 	addLabels(labels, setting);
 }
 
@@ -431,7 +514,8 @@ void CourseLayer::addDescription(const CourseSetting& setting, const Course& cou
 	std::vector<CourseItem> part(begin(items) + std::ptrdiff_t(first), begin(items) + std::ptrdiff_t(last) + 1);
 	part.erase(std::remove_if(begin(part), end(part), [&setting](const CourseItem& item) { return !setting.findControl(item.code); }), end(part));
 	auto const origin = MapCoordF(course.description_position);
-	auto const rect = descriptionRect(origin, part);
+	auto const rect = descriptionRect(origin, course, part.size());
+	auto const name_row = numTitleRows(course) - 1;
 	auto const width = rect.width();
 	auto const locale = QLocale();
 	auto const box_center = [origin](int column, int row) {
@@ -455,23 +539,29 @@ void CourseLayer::addDescription(const CourseSetting& setting, const Course& cou
 	};
 	addText(small_text, origin + MapCoordF(0.5 * width, 0.5 * box_size), setting.event_name.isEmpty() ? name : setting.event_name, width - 2);
 	horizontal(1, thin_line);
-	addText(small_text, origin + MapCoordF(1.5 * box_size, 1.5 * box_size), name, 3 * box_size - 1);
+	if (name_row > 1)
+	{
+		addText(small_text, origin + MapCoordF(0.5 * width, 1.5 * box_size), course.classes, width - 2);
+		horizontal(2, thin_line);
+	}
+	addText(small_text, origin + MapCoordF(1.5 * box_size, (name_row + 0.5) * box_size), name, 3 * box_size - 1);
 	auto const length = 0.001 * setting.length(items, scale_denominator);
-	addText(small_text, origin + MapCoordF(4.5 * box_size, 1.5 * box_size), locale.toString(length, 'f', 1) + QLatin1String(" km"));
+	if (!course.score)
+		addText(small_text, origin + MapCoordF(4.5 * box_size, (name_row + 0.5) * box_size), locale.toString(length, 'f', 1) + QLatin1String(" km"));
 	if (course.climb > 0)
-		addText(small_text, origin + MapCoordF(7 * box_size, 1.5 * box_size), locale.toString(course.climb) + QLatin1String(" m"));
-	vertical(3, 1, 2, thick_line);
-	vertical(6, 1, 2, thick_line);
-	horizontal(2, thick_line);
+		addText(small_text, origin + MapCoordF(7 * box_size, (name_row + 0.5) * box_size), locale.toString(course.climb) + QLatin1String(" m"));
+	vertical(3, name_row, name_row + 1, thick_line);
+	vertical(6, name_row, name_row + 1, thick_line);
+	horizontal(name_row + 1, thick_line);
 	
-	auto number = 0;
+	auto number = course.first_number - 1;
 	for (std::size_t i = 0; i < first; ++i)
 	{
 		auto const* control = setting.findControl(items[i].code);
 		if (control && control->type == CourseControl::Control)
 			++number;
 	}
-	auto row = 2;
+	auto row = name_row + 1;
 	auto rows_in_group = 0;
 	for (std::size_t i = 0; i < part.size(); ++i, ++row)
 	{
@@ -504,7 +594,8 @@ void CourseLayer::addDescription(const CourseSetting& setting, const Course& cou
 			else
 			{
 				++number;
-				addText(symbol(QStringLiteral("99.7")), box_center(0, row), QString::number(number), box_size - 0.5);
+				if (!course.score)
+					addText(symbol(QStringLiteral("99.7")), box_center(0, row), QString::number(number), box_size - 0.5);
 			}
 			if (control->type == CourseControl::Control)
 				addText(symbol(QStringLiteral("99.8")), box_center(1, row), control->code, box_size - 0.5);
@@ -541,6 +632,7 @@ void CourseLayer::update(const CourseSetting& setting, const CourseView& view, u
 	auto* part = layer_map->getCurrentPart();
 	while (part->getNumObjects() > 0)
 		part->deleteObject(part->getNumObjects() - 1);
+	label_rects.clear();
 	if (!valid || !view.visible)
 		return;
 	
@@ -555,6 +647,11 @@ void CourseLayer::update(const CourseSetting& setting, const CourseView& view, u
 	}
 	
 	setSymbolScale(setting.symbol_scale);
+	for (auto const& special : setting.specials)
+	{
+		if (setting.isVisible(special, view.course))
+			addSpecial(special);
+	}
 	if (view.course < 0 || std::size_t(view.course) >= setting.courses.size())
 	{
 		// All controls
@@ -585,7 +682,7 @@ void CourseLayer::update(const CourseSetting& setting, const CourseView& view, u
 	}
 	if (items.empty())
 		return;
-	addCourse(setting, items, first, last);
+	addCourse(setting, course, items, first, last);
 	
 	if (view.show_description && course.has_description_position)
 	{

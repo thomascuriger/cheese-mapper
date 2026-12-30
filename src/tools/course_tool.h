@@ -20,14 +20,18 @@
 #ifndef OPENORIENTEERING_COURSE_TOOL_H
 #define OPENORIENTEERING_COURSE_TOOL_H
 
+#include <vector>
+
 #include <QObject>
 #include <QString>
 
 #include "core/map_coord.h"
+#include "core/courses/course_setting.h"
 #include "tools/tool_base.h"
 
 class QAction;
 class QKeyEvent;
+class QMouseEvent;
 class QPainter;
 class QRectF;
 
@@ -38,10 +42,10 @@ class MapWidget;
 
 
 /**
- * A tool for placing and moving controls and control descriptions.
+ * A tool for placing, selecting and moving the elements of courses.
  * 
- * New controls, and existing controls which are clicked, are added to the
- * displayed course.
+ * New controls, and existing controls which are clicked, are inserted into the
+ * displayed course after the selected control, or into the selected leg.
  */
 class CourseTool : public MapEditorToolBase
 {
@@ -49,17 +53,31 @@ Q_OBJECT
 public:
 	enum Mode
 	{
+		Select,
 		PlaceStart,
 		PlaceControl,
 		PlaceFinish,
-		PlaceDescription
+		PlaceDescription,
+		PlaceSpecial
 	};
 	
-	CourseTool(MapEditorController* editor, QAction* tool_action, Mode mode);
+	/** The parameter symbol is the number of the symbol for PlaceSpecial. */
+	CourseTool(MapEditorController* editor, QAction* tool_action, Mode mode, const QString& symbol = {});
 	~CourseTool() override;
 	
+	/** Removes the selected element from the course, or deletes it if all controls are displayed. */
+	static bool deleteSelected(Map& map);
+	
+signals:
+	/** An element was placed which normally exists only once. */
+	void placed(int mode);
+	
 protected:
+	void initImpl() override;
+	bool mousePressEvent(QMouseEvent* event, const MapCoordF& map_coord, MapWidget* widget) override;
+	bool mouseDoubleClickEvent(QMouseEvent* event, const MapCoordF& map_coord, MapWidget* widget) override;
 	void clickRelease() override;
+	void mouseMove() override;
 	void dragStart() override;
 	void dragMove() override;
 	void dragFinish() override;
@@ -72,17 +90,41 @@ protected:
 	void objectSelectionChangedImpl() override;
 	
 private:
-	/** Returns the code of the control at the position, or an empty string. */
-	QString controlAt(const MapCoordF& position) const;
+	/// The element at the position of the cursor
+	struct Hit
+	{
+		enum Type { Nothing, Control, Label, Leg, Description, Special };
+		Type type = Nothing;
+		QString code;       ///< for controls and labels
+		int index = -1;     ///< for legs and other elements
+		int bend = -1;      ///< for legs: the bend, or -1
+		int segment = 0;    ///< for legs: the number of bends before the position
+	};
 	
-	/** Returns true if the displayed control description covers the position. */
-	bool descriptionAt(const MapCoordF& position) const;
+	Hit hitTest(const MapCoordF& position) const;
+	
+	double tolerance() const;
+	
+	/** The displayed course, or nullptr */
+	const Course* course() const;
+	
+	/** The controls of the displayed variation */
+	std::vector<CourseItem> items() const;
+	
+	void selectAt(const MapCoordF& position);
+	void place();
+	void placeControl(const QString& code, CourseSetting setting);
+	void finishSpecial();
+	void courseChanged();
+	
+	/** The points of the line which is changed by dragging */
+	std::vector<MapCoordF> draggedLine() const;
 	
 	Mode mode;
-	QString selected_code;      ///< The control which was clicked or moved most recently
-	QString dragged_code;       ///< The control which is being moved
-	bool dragging_description = false;
-	MapCoordF drag_offset;      ///< From the cursor to the moved element's position
+	QString symbol;
+	Hit dragged;
+	MapCoordF drag_offset;                ///< From the cursor to the moved element's position
+	std::vector<MapCoord> new_coords;     ///< The line or area which is being drawn
 };
 
 

@@ -20,12 +20,15 @@
 #ifndef OPENORIENTEERING_COURSE_LAYER_H
 #define OPENORIENTEERING_COURSE_LAYER_H
 
+#include <cstddef>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include <QHash>
 #include <QRectF>
 #include <QString>
+#include <QStringList>
 
 #include "core/courses/course_setting.h"
 
@@ -86,7 +89,16 @@ public:
 	static double controlRadius(const CourseSetting& setting);
 	
 	/** Returns the size of the control description for the given number of items. */
-	static QRectF descriptionRect(const MapCoordF& top_left, const std::vector<CourseItem>& items);
+	static QRectF descriptionRect(const MapCoordF& top_left, const Course& course, std::size_t num_items);
+	
+	/** Returns the radius of the symbol for a start, control or finish, in mm on the map. */
+	static double symbolRadius(const CourseSetting& setting, CourseControl::Type type);
+	
+	/** Returns the bounding boxes of the controls' numbers which are displayed. */
+	const std::vector<std::pair<QString, QRectF>>& labelRects() const { return label_rects; }
+	
+	/** The symbols for other elements of the overprint */
+	static QStringList specialSymbols();
 	
 private:
 	struct Label;
@@ -95,10 +107,11 @@ private:
 	void setSymbolScale(double scale);
 	void add(Object* object);
 	void addPoint(const QString& number, const MapCoordF& position, double rotation = 0);
+	void addSpecial(const CourseSpecial& special);
 	void addLine(const Symbol* symbol, const MapCoordF& from, const MapCoordF& to);
 	void addText(const Symbol* symbol, const MapCoordF& center, const QString& text, double max_width = 0);
 	void addLabels(const std::vector<Label>& labels, const CourseSetting& setting);
-	void addCourse(const CourseSetting& setting, const std::vector<CourseItem>& items, std::size_t first, std::size_t last);
+	void addCourse(const CourseSetting& setting, const Course& course, const std::vector<CourseItem>& items, std::size_t first, std::size_t last);
 	void addDescription(const CourseSetting& setting, const Course& course, const QString& name, const std::vector<CourseItem>& items, std::size_t first, std::size_t last, unsigned int scale_denominator);
 	
 	std::unique_ptr<Map> layer_map;
@@ -109,6 +122,7 @@ private:
 	AreaSymbol* background  = nullptr;  // owned by layer_map
 	Symbol* small_text      = nullptr;  // owned by layer_map
 	std::vector<LineSymbol*> route_lines;  // owned by layer_map
+	std::vector<std::pair<QString, QRectF>> label_rects;
 	double current_scale = 1.0;
 	bool valid = false;
 };

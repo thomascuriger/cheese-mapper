@@ -9,10 +9,17 @@ The newest changes are at the top. Planned features are in [`TODO.md`](TODO.md).
 
 **Course setting** (Courses menu)
 
+- **Course bar** above the map, with the tools and a tab for "All controls" and for each course. It is only displayed
+  when the map has got controls or courses. Start with Courses > New course setting, and enter the names of the courses.
 - **Controls and courses**: any number of courses for the same set of controls, stored in the map file.
-  Start, controls and finish are placed by clicking, and moved by dragging. Clicking an existing control adds it to the course.
-  Courses are drawn above the map and are not mixed with the map objects. All changes can be undone.
-- **Control descriptions** with the IOF symbols, edited in the course window and placed on the map for each course.
+  Start, controls and finish are placed by clicking, and moved by dragging. New controls follow the selected control,
+  or are inserted into the selected or nearest leg. Controls of other courses are displayed in pale purple, and added by clicking.
+  Removing a control from a course keeps it for other courses. All changes can be undone.
+- Courses can be duplicated, reordered and renamed. They have got classes, climb, a type (given order or score),
+  and labels with number, code or both.
+- Legs can be bent and numbers can be moved by dragging. Out-of-bounds areas, crossing points, refreshments and other
+  symbols are drawn for one course or for all courses.
+- **Control descriptions** with the IOF symbols, edited in a table like the printed one, and placed on the map for each course.
 - **Forks and loops**: `S1 (31 | 32) 33 [34 35 33 | 36 37 33] F1`. Relay teams get balanced variations, as a table and CSV file.
 - **Map exchange and map flip**: `31 /`. Each part of the map can be displayed and printed separately.
 - **Output**: a PDF file for each course, variation and part of the map; IOF XML 3.0 including variations and relay teams;

@@ -31,15 +31,20 @@
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QObject>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QString>
 #include <QStringList>
+#include <QTabBar>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QXmlStreamReader>
+#include <QXmlStreamWriter>
 
 #include "test_config.h"
 
@@ -59,6 +64,8 @@
 #include "gui/map/map_course_feature.h"
 #include "gui/map/map_editor.h"
 #include "gui/map/map_widget.h"
+#include "gui/course_dialogs.h"
+#include "gui/widgets/course_bar.h"
 #include "gui/widgets/course_widget.h"
 #include "tools/course_tool.h"
 #include "undo/undo_manager.h"
@@ -414,6 +421,108 @@ private slots:
 			QVERIFY(!map.courseLayer().descriptionSymbols(column).empty());
 	}
 	
+	void editCoursesTest()
+	{
+		auto setting = makeSetting();
+		setting.courses.front().sequence = QStringLiteral("S1 (31 | 32) 33 F1");
+		auto& sequence = setting.courses.front().sequence;
+		auto items = CourseSequence::parse(sequence).items(1);
+		QCOMPARE(items[1].code, QStringLiteral("32"));
+		QCOMPARE(items[1].position, 2);
+		setting.insertIntoCourse(0, 2, QStringLiteral("33"));
+		QCOMPARE(CourseSequence::parse(sequence).items(1).size(), std::size_t(5));
+		QCOMPARE(CourseSequence::parse(sequence).items(0).size(), std::size_t(4));
+		setting.removeFromCourse(0, 3);
+		QCOMPARE(CourseSequence::parse(sequence).items(1).size(), std::size_t(4));
+		
+		sequence = QStringLiteral("S1 31 32 F1");
+		setting.setExchange(0, 1, true);
+		QVERIFY(CourseSequence::parse(sequence).items(0)[1].exchange);
+		setting.insertIntoCourse(0, 1, QStringLiteral("33"));
+		items = CourseSequence::parse(sequence).items(0);
+		QCOMPARE(items[2].code, QStringLiteral("33"));
+		QVERIFY(items[1].exchange && !items[2].exchange);
+		setting.removeFromCourse(0, 1);
+		items = CourseSequence::parse(sequence).items(0);
+		QCOMPARE(items.size(), std::size_t(4));
+		QVERIFY(!items[1].exchange);
+		
+		QCOMPARE(setting.unusedControls(), list("31"));
+		setting.duplicateCourse(0);
+		QCOMPARE(setting.courses[1].name, QStringLiteral("Long 2"));
+		QVERIFY(!setting.renameCourse(1, QStringLiteral("Long")));
+		CourseSpecial special;
+		special.symbol = QStringLiteral("713");
+		special.coords = { MapCoord(1, 2) };
+		special.course = QStringLiteral("Long 2");
+		setting.specials.push_back(special);
+		QVERIFY(setting.renameCourse(1, QStringLiteral("Short")));
+		QCOMPARE(setting.specials.front().course, QStringLiteral("Short"));
+		QVERIFY(setting.isVisible(setting.specials.front(), 1));
+		QVERIFY(!setting.isVisible(setting.specials.front(), 0));
+		QVERIFY(!setting.isVisible(setting.specials.front(), -1));
+		
+		// Bends make the course longer, and follow renamed controls.
+		auto const length = setting.length(items, 10000);
+		setting.setBends(items[0].code, items[1].code, { MapCoord(0, 500) });
+		QVERIFY(setting.length(items, 10000) > length + 5000);
+		QVERIFY(setting.renameControl(items[1].code, QStringLiteral("133")));
+		QCOMPARE(setting.legs.front().to, QStringLiteral("133"));
+		
+		// All of this is saved.
+		setting.first_code = 101;
+		setting.controls.front().has_label_offset = true;
+		setting.controls.front().label_offset = MapCoord(3, 4);
+		setting.courses[1].score = true;
+		setting.courses[1].classes = QStringLiteral("H21, D21");
+		setting.courses[0].label = Course::LabelNumberAndCode;
+		setting.courses[0].first_number = 5;
+		QBuffer buffer;
+		buffer.open(QIODevice::ReadWrite);
+		QXmlStreamWriter writer(&buffer);
+		writer.writeStartDocument();
+		setting.save(writer);
+		writer.writeEndDocument();
+		buffer.seek(0);
+		QXmlStreamReader reader(&buffer);
+		QVERIFY(reader.readNextStartElement());
+		auto const loaded = CourseSetting::load(reader);
+		QCOMPARE(loaded.first_code, 101);
+		QCOMPARE(loaded.controls.front().label_offset, MapCoord(3, 4));
+		QVERIFY(loaded.courses[1].score);
+		QVERIFY(!loaded.courses[0].score);
+		QCOMPARE(loaded.courses[1].classes, QStringLiteral("H21, D21"));
+		QCOMPARE(loaded.courses[0].label, Course::LabelNumberAndCode);
+		QCOMPARE(loaded.courses[0].first_number, 5);
+		QCOMPARE(int(loaded.legs.size()), 1);
+		QCOMPARE(int(loaded.legs.front().bends.size()), 1);
+		QCOMPARE(int(loaded.specials.size()), 1);
+		QCOMPARE(loaded.specials.front().symbol, QStringLiteral("713"));
+		
+		setting.removeCourse(1);
+		QVERIFY(setting.specials.empty());
+	}
+	
+	void labelTest()
+	{
+		Map map;
+		auto setting = makeSetting();
+		setting.courses.front().sequence = QStringLiteral("S1 31 32 33 F1");
+		setting.courses.front().label = Course::LabelNumberAndCode;
+		setting.courses.front().first_number = 5;
+		map.setCourseSetting(setting);
+		CourseView view;
+		view.course = 0;
+		map.setCourseView(view);
+		auto& layer = map.courseLayer().map();
+		QCOMPARE(texts(layer, "703"), list("5-31 6-32 7-33"));
+		setting.courses.front().score = true;
+		map.setCourseSetting(setting);
+		map.courseLayer();
+		QCOMPARE(texts(layer, "703"), list("31 32 33"));
+		QCOMPARE(count(layer, "704"), 0);
+	}
+	
 	void drawingTest()
 	{
 		Map map;
@@ -453,10 +562,19 @@ private slots:
 			release(pos);
 		};
 		
-		CourseWidget course_widget(*map, {}, {});
-		course_widget.addCourse();
-		QCOMPARE(int(map->courseSetting().courses.size()), 1);
-		QCOMPARE(map->courseView().course, 0);
+		auto* bar = window->findChild<CourseBar*>();
+		QVERIFY(bar);
+		QVERIFY(!bar->isVisible());
+		CourseSetting new_setting;
+		QCOMPARE(int(new_setting.addCourse({})), 0);
+		map->changeCourseSetting(new_setting);
+		CourseView view;
+		view.course = 0;
+		map->setCourseView(view);
+		QVERIFY(bar->isVisible());
+		QCOMPARE(bar->tabBar()->count(), 2);
+		QCOMPARE(bar->tabBar()->currentIndex(), 1);
+		QTest::qWait(50);
 		auto const sequence = [map]() { return map->courseSetting().courses.front().sequence; };
 		
 		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceFinish));
@@ -466,7 +584,8 @@ private slots:
 		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceControl));
 		click({0, 0});
 		click({20, 0});
-		click({0, 0});  // existing control
+		click({20, 0});  // The same control is not repeated.
+		click({0, 0});   // existing control
 		QCOMPARE(sequence(), QStringLiteral("S1 31 32 31 F1"));
 		QCOMPARE(int(map->courseSetting().controls.size()), 4);
 		
@@ -484,16 +603,126 @@ private slots:
 		map->undoManager().undo();
 		QVERIFY(MapCoordF(map->courseSetting().findControl(QStringLiteral("32"))->position).distanceTo(MapCoordF(20, 0)) < 0.5);
 		
-		// Delete the control
+		// Select and remove a control: It is kept for other courses.
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::Select));
+		click({20, 0});
+		QCOMPARE(map->courseView().selection, CourseView::ItemSelected);
+		QCOMPARE(map->courseView().selected, 2);
 		QTest::keyClick(widget, Qt::Key_Delete);
 		QCOMPARE(sequence(), QStringLiteral("S1 31 31 F1"));
+		QCOMPARE(int(map->courseSetting().controls.size()), 4);
 		map->undoManager().undo();
 		QCOMPARE(sequence(), QStringLiteral("S1 31 32 31 F1"));
+		
+		// Insert a control into the selected leg
+		click({-10, 0});
+		QCOMPARE(map->courseView().selection, CourseView::LegSelected);
+		QCOMPARE(map->courseView().selected, 0);
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceControl));
+		click({-10, 10});
+		QCOMPARE(sequence(), QStringLiteral("S1 33 31 32 31 F1"));
+		// Without a selection, the nearest leg is used.
+		view = map->courseView();
+		view.select(CourseView::NoSelection, -1);
+		map->setCourseView(view);
+		click({12, 12});
+		QCOMPARE(sequence(), QStringLiteral("S1 33 31 32 31 34 F1"));
+		
+		// Bend a leg
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::Select));
+		press({-15, 5});
+		for (auto x : { -16, -17, -18, -20 })
+		{
+			QMouseEvent event(QEvent::MouseMove, widget->mapToViewport(MapCoordF(x, 10)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+			QApplication::sendEvent(widget, &event);
+		}
+		release({-20, 10});
+		QCOMPARE(int(map->courseSetting().legs.size()), 1);
+		QCOMPARE(map->courseSetting().legs.front().to, QStringLiteral("33"));
+		QCOMPARE(int(map->courseSetting().legs.front().bends.size()), 1);
+		
+		// A second course uses the same controls, and is displayed by its tab.
+		auto two_courses = map->courseSetting();
+		two_courses.addCourse({});
+		map->changeCourseSetting(two_courses);
+		QCOMPARE(bar->tabBar()->count(), 3);
+		bar->tabBar()->setCurrentIndex(2);
+		QCOMPARE(map->courseView().course, 1);
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceControl));
+		click({20, 0});
+		click({0, 0});
+		QCOMPARE(map->courseSetting().courses[1].sequence, QStringLiteral("S1 32 31 F1"));
+		QCOMPARE(sequence(), QStringLiteral("S1 33 31 32 31 34 F1"));
+		QCOMPARE(int(map->courseSetting().controls.size()), 6);
+		
+		// The first start is used by all courses.
+		auto no_start = map->courseSetting();
+		no_start.removeControl(QStringLiteral("S1"));
+		map->changeCourseSetting(no_start);
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceStart));
+		click({-20, 0});
+		QCOMPARE(map->courseSetting().courses[1].sequence, QStringLiteral("S1 32 31 F1"));
+		QCOMPARE(sequence(), QStringLiteral("S1 33 31 32 31 34 F1"));
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceControl));
+		
+		// All controls: new controls are not added to courses, deleting affects all courses.
+		bar->tabBar()->setCurrentIndex(0);
+		QCOMPARE(map->courseView().course, -1);
+		click({30, 30});
+		QCOMPARE(int(map->courseSetting().controls.size()), 7);
+		QCOMPARE(map->courseSetting().unusedControls(), list("35"));
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::Select));
+		click({20, 0});
+		QTest::keyClick(widget, Qt::Key_Delete);
+		QCOMPARE(sequence(), QStringLiteral("S1 33 31 31 34 F1"));
+		QCOMPARE(map->courseSetting().courses[1].sequence, QStringLiteral("S1 31 F1"));
+		bar->tabBar()->setCurrentIndex(1);
+		
+		// Other elements
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceSpecial, QStringLiteral("709")));
+		click({-30, -10});
+		click({-20, -10});
+		click({-20, -20});
+		QTest::keyClick(widget, Qt::Key_Return);
+		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceSpecial, QStringLiteral("713")));
+		click({-30, 10});
+		QCOMPARE(int(map->courseSetting().specials.size()), 2);
+		QCOMPARE(int(map->courseSetting().specials[0].coords.size()), 3);
+		QCOMPARE(map->courseSetting().specials[0].course, map->courseSetting().courses[0].name);
 		
 		editor->setTool(new CourseTool(editor, nullptr, CourseTool::PlaceDescription));
 		click({-20, 20});
 		QVERIFY(map->courseSetting().courses.front().has_description_position);
 		QCOMPARE(map->getNumObjects(), 0);
+		
+		// The bar is only visible in course setting projects.
+		map->changeCourseSetting({});
+		QVERIFY(!bar->isVisible());
+		map->undoManager().undo();
+		QVERIFY(bar->isVisible());
+	}
+	
+	void dialogTest()
+	{
+		CourseSetting setting;
+		CourseEventDialog event_dialog(setting);
+		event_dialog.findChild<QPlainTextEdit*>()->setPlainText(QStringLiteral("Long\n\n Short \nLong"));
+		event_dialog.accept();
+		setting = event_dialog.setting();
+		QCOMPARE(int(setting.courses.size()), 3);
+		QCOMPARE(setting.courses[1].name, QStringLiteral("Short"));
+		QCOMPARE(setting.courses[2].name, QStringLiteral("Long 2"));
+		
+		CoursePropertiesDialog course_dialog(setting, 1);
+		auto const edits = course_dialog.findChildren<QLineEdit*>();
+		for (auto* edit : edits)
+		{
+			if (edit->text() == QLatin1String("Short"))
+				edit->setText(QStringLiteral("Middle"));
+		}
+		course_dialog.accept();
+		QCOMPARE(int(course_dialog.setting().courses.size()), 3);
+		QCOMPARE(course_dialog.setting().courses[1].name, QStringLiteral("Middle"));
 	}
 	
 	void widgetTest()
@@ -505,22 +734,27 @@ private slots:
 		CourseWidget widget(map, {}, {});
 		auto* table = widget.findChild<QTableWidget*>();
 		QVERIFY(table);
-		QCOMPARE(table->rowCount(), 5);
+		QCOMPARE(table->rowCount(), 2 + 5);
 		
-		// Edit the symbol in column D of control 31
-		QCOMPARE(table->item(1, 2)->data(Qt::UserRole).toString(), QStringLiteral("1.9"));
-		QVERIFY(!table->item(1, 2)->icon().isNull());
-		table->item(1, 2)->setData(Qt::UserRole, QStringLiteral("1.10"));
-		QCoreApplication::processEvents();
+		// Rows: title, name, start, 31
+		QCOMPARE(table->item(3, 1)->text(), QStringLiteral("31"));
+		QVERIFY(!table->item(3, 3)->icon().isNull());
+		widget.setDescription(QStringLiteral("31"), 1, QStringLiteral("1.10"));
 		QCOMPARE(map.courseSetting().controls[1].description[1], QStringLiteral("1.10"));
 		
+		// Select
+		emit table->cellClicked(3, 3);
+		QCOMPARE(map.courseView().selection, CourseView::ControlSelected);
+		QCOMPARE(map.courseView().selected, 1);
+		
 		// Rename, valid and invalid
-		table->item(1, 0)->setText(QStringLiteral("131"));
-		QCoreApplication::processEvents();
+		table->item(3, 1)->setText(QStringLiteral("131"));
+		QTest::qWait(10);
 		QCOMPARE(map.courseSetting().courses.front().sequence, QStringLiteral("S1 (131|32) 33/ 131 F1"));
-		table->item(1, 0)->setText(QStringLiteral("32"));
-		QCoreApplication::processEvents();
-		QCOMPARE(table->item(1, 0)->text(), QStringLiteral("131"));
+		auto const row = table->item(3, 1)->text() == QLatin1String("131") ? 3 : 5;
+		table->item(row, 1)->setText(QStringLiteral("32"));
+		QTest::qWait(10);
+		QCOMPARE(table->item(row, 1)->text(), QStringLiteral("131"));
 		
 		// Select the course, variation and part
 		auto const boxes = widget.findChildren<QComboBox*>();
@@ -532,10 +766,11 @@ private slots:
 			}
 			return nullptr;
 		};
-		auto* course_box = find_box(QStringLiteral("Long"));
-		QVERIFY(course_box);
-		course_box->setCurrentIndex(1);
-		QCOMPARE(map.courseView().course, 0);
+		CourseView view;
+		view.course = 0;
+		map.setCourseView(view);
+		QCOMPARE(table->rowCount(), 2 + 5);
+		QCOMPARE(table->item(1, 0)->text(), QStringLiteral("Long"));
 		auto* variation_box = find_box(QStringLiteral("B"));
 		QVERIFY(variation_box);
 		variation_box->setCurrentIndex(1);
@@ -582,6 +817,7 @@ private slots:
 		
 		auto setting = makeSetting();
 		setting.courses.front().sequence = QStringLiteral("S1 31 (32|33) F1");
+		setting.courses.front().classes = QStringLiteral("H21, D21");
 		setting.courses.front().num_teams = 2;
 		setting.courses.front().num_runners = 2;
 		map.setCourseSetting(setting);
@@ -593,8 +829,9 @@ private slots:
 		auto const xml = buffer.data();
 		QCOMPARE(xml.count("<Course>"), 2);
 		QCOMPARE(xml.count("<Name>Long A</Name>"), 1);
-		QCOMPARE(xml.count("<CourseFamily>Long</CourseFamily>"), 2 + 4);
+		QCOMPARE(xml.count("<CourseFamily>Long</CourseFamily>"), 2 + 4 + 2);
 		QCOMPARE(xml.count("<TeamCourseAssignment>"), 2);
+		QCOMPARE(xml.count("<ClassCourseAssignment>"), 2);
 		QCOMPARE(xml.count("<Climb>55</Climb>"), 2);
 		if (qEnvironmentVariableIsSet("COURSE_XML_FILE"))
 		{

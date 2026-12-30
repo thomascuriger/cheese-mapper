@@ -137,17 +137,36 @@ bool CourseDataExport::writeIofXml(QIODevice& device) const
 				xml.writeTextElement(QLatin1String("Name"), fullName(course, sequence, variation));
 				if (sequence.numVariations() > 1)
 					xml.writeTextElement(QLatin1String("CourseFamily"), course.name);
-				xml.writeTextElement(QLatin1String("Length"), QString::number(qRound(setting.length(items, scale))));
+				if (!course.score)
+					xml.writeTextElement(QLatin1String("Length"), QString::number(qRound(setting.length(items, scale))));
 				if (course.climb > 0)
 					xml.writeTextElement(QLatin1String("Climb"), QString::number(course.climb));
 				for (std::size_t i = 0; i < items.size(); ++i)
 				{
 					XmlElementWriter control(xml, QLatin1String("CourseControl"));
 					control.writeAttribute(QLatin1String("type"), typeName(setting.findControl(items[i].code)->type));
+					if (course.score && setting.findControl(items[i].code)->type == CourseControl::Control)
+						control.writeAttribute(QLatin1String("randomOrder"), QLatin1String("true"));
 					xml.writeTextElement(QLatin1String("Control"), items[i].code);
-					if (i > 0)
+					if (i > 0 && !course.score)
 						xml.writeTextElement(QLatin1String("LegLength"), QString::number(qRound(setting.length({items[i - 1], items[i]}, scale))));
 				}
+			}
+		}
+		for (auto const& course : setting.courses)
+		{
+			auto const sequence = CourseSequence::parse(course.sequence);
+			for (auto const& name : course.classes.split(QLatin1Char(',')))
+			{
+				if (name.trimmed().isEmpty())
+					continue;
+				XmlElementWriter assignment(xml, QLatin1String("ClassCourseAssignment"));
+				xml.writeTextElement(QLatin1String("ClassName"), name.trimmed());
+				// With forks, the class is assigned to all variations.
+				if (sequence.numVariations() > 1)
+					xml.writeTextElement(QLatin1String("CourseFamily"), course.name);
+				else
+					xml.writeTextElement(QLatin1String("CourseName"), course.name);
 			}
 		}
 		for (auto const& course : setting.courses)

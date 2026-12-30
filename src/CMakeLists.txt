@@ -178,6 +178,7 @@ set(Mapper_Common_SRCS
   gui/map/map_dialog_scale.cpp
   gui/map/map_check_feature.cpp
   gui/map/map_compare_feature.cpp
+  gui/course_dialogs.cpp
   gui/map/map_course_feature.cpp
   gui/map/map_route_feature.cpp
   gui/map/map_editor.cpp
@@ -225,6 +226,7 @@ set(Mapper_Common_SRCS
   gui/widgets/symbol_tooltip.cpp
   gui/widgets/symbol_widget.cpp
   gui/widgets/tag_select_widget.cpp
+  gui/widgets/course_bar.cpp
   gui/widgets/course_widget.cpp
   gui/widgets/tags_widget.cpp
   gui/widgets/template_list_widget.cpp

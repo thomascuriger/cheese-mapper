@@ -22,75 +22,89 @@
 
 #include <vector>
 
+#include <QHash>
+#include <QIcon>
 #include <QObject>
 #include <QString>
 #include <QWidget>
 
+#include "core/courses/course_setting.h"
+
 class QAction;
 class QCheckBox;
 class QComboBox;
-class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
-class QSpinBox;
+class QPoint;
 class QTableWidget;
-class QToolButton;
+class QTableWidgetItem;
 
 namespace OpenOrienteering {
 
-class CourseSetting;
 class Map;
-struct Course;
 
 
 /**
- * Displays and edits courses and control descriptions.
+ * Displays and edits the control description of the displayed course.
+ * 
+ * The first click selects a control. Clicking a box of the selected control
+ * opens the list of symbols.
  */
 class CourseWidget : public QWidget
 {
 Q_OBJECT
 public:
 	/**
-	 * \param tool_actions   Displayed as tool buttons
-	 * \param output_actions Displayed in a menu
+	 * \param control_actions Displayed in the context menu of the controls
+	 * \param output_actions  Displayed in a menu
 	 */
-	CourseWidget(Map& map, const std::vector<QAction*>& tool_actions, const std::vector<QAction*>& output_actions, QWidget* parent = nullptr);
+	CourseWidget(Map& map, const std::vector<QAction*>& control_actions, const std::vector<QAction*>& output_actions, QWidget* parent = nullptr);
 	~CourseWidget() override;
 	
-	/** Creates a new course, with a unique name, and displays it. */
-	void addCourse();
+	/** Changes a column (C to H, i.e. 0 to 5) of the control description. */
+	void setDescription(const QString& code, int column, const QString& value);
 	
 private:
+	/// The meaning of a row of the table
+	struct Row
+	{
+		enum Type { Title, Classes, Name, Control };
+		Type type;
+		QString code;    ///< for controls
+		int index;       ///< The index of the item in the course, or of the control
+	};
+	
 	void update();
-	void updateControls();
+	void updateTable();
 	void updateView();
-	void changeEventName();
-	void changeCourse();
-	void changeControl(int row, int column);
-	void changeSymbolScale();
-	void deleteCourse();
-	void deleteControls();
+	void changeSequence();
+	void cellClicked(int row, int column);
+	void cellChanged(int row, int column);
+	void showContextMenu(const QPoint& position);
+	void showSymbols(int row, int column);
+	QTableWidgetItem* setCell(int row, int column, const QString& text, bool bold = false, bool editable = false);
+	const QIcon& symbolIcon(const QString& number);
 	
 	/** Returns the displayed course, or nullptr. */
 	const Course* currentCourse() const;
 	
 	Map& map;
 	bool updating = false;
+	int active_row = -1;
+	std::vector<Row> rows;
+	QHash<QString, QIcon> icons;
+	std::vector<QAction*> control_actions;
 	
-	QLineEdit* event_edit;
-	QComboBox* course_box;
-	QToolButton* delete_course_button;
-	QWidget* course_panel;
-	QLineEdit* name_edit;
-	QLineEdit* sequence_edit;
-	QSpinBox* climb_edit;
+	QTableWidget* table;
 	QLabel* info_label;
+	QWidget* course_panel;
+	QLineEdit* sequence_edit;
+	QLabel* variation_label;
 	QComboBox* variation_box;
+	QLabel* part_label;
 	QComboBox* part_box;
-	QTableWidget* controls_table;
 	QCheckBox* visible_check;
 	QCheckBox* description_check;
-	QDoubleSpinBox* symbol_scale_edit;
 	
 	Q_DISABLE_COPY(CourseWidget)
 };
